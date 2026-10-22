@@ -1,0 +1,131 @@
+{
+  "probe_utc": "2026-10-21T23:36:32.648270+00:00",
+  "calls": [
+    {
+      "name": "meta_txrh_twtr",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/meta?tickers=txrh,twtr",
+      "http_status": 200,
+      "elapsed_s": 0.31,
+      "bytes": 1418,
+      "sha256": "aaf3ceb24424f4fb5b8d3c62e3cbbe7fce966e659ad6f6fc6f90217045d18c24",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:32 GMT",
+        "content-type": "application/json",
+        "content-length": "1418",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "statements_txrh_asreported",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/txrh/statements?startDate=2015-01-01&asReported=true",
+      "http_status": 400,
+      "elapsed_s": 0.24,
+      "bytes": 216,
+      "sha256": "f9bb527e6ddde0c2f1f00cd6b7723e0ea2fc44a935e358c5d201fb53185f7f66",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:33 GMT",
+        "content-type": "application/json",
+        "content-length": "216",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "statements_txrh_restated",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/txrh/statements?startDate=2015-01-01&asReported=false",
+      "http_status": 400,
+      "elapsed_s": 0.25,
+      "bytes": 216,
+      "sha256": "f9bb527e6ddde0c2f1f00cd6b7723e0ea2fc44a935e358c5d201fb53185f7f66",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:34 GMT",
+        "content-type": "application/json",
+        "content-length": "216",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "statements_twtr_asreported",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/twtr/statements?startDate=2015-01-01&asReported=true",
+      "http_status": 400,
+      "elapsed_s": 0.25,
+      "bytes": 216,
+      "sha256": "f9bb527e6ddde0c2f1f00cd6b7723e0ea2fc44a935e358c5d201fb53185f7f66",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:35 GMT",
+        "content-type": "application/json",
+        "content-length": "216",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "daily_txrh",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/txrh/daily?startDate=2015-01-01",
+      "http_status": 400,
+      "elapsed_s": 0.66,
+      "bytes": 216,
+      "sha256": "f9bb527e6ddde0c2f1f00cd6b7723e0ea2fc44a935e358c5d201fb53185f7f66",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:36 GMT",
+        "content-type": "application/json",
+        "content-length": "216",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "daily_twtr",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/twtr/daily?startDate=2015-01-01",
+      "http_status": 400,
+      "elapsed_s": 0.57,
+      "bytes": 216,
+      "sha256": "f9bb527e6ddde0c2f1f00cd6b7723e0ea2fc44a935e358c5d201fb53185f7f66",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:37 GMT",
+        "content-type": "application/json",
+        "content-length": "216",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    },
+    {
+      "name": "meta_all",
+      "url": "https://api.tiingo.com/tiingo/fundamentals/meta",
+      "http_status": 200,
+      "elapsed_s": 2.38,
+      "bytes": 14587284,
+      "sha256": "34f9288e5ef5e5355daaf2c50bdda4d6e5e82a9732a8766e21f7e3137a218bca",
+      "headers": {
+        "server": "nginx/1.18.0 (Ubuntu)",
+        "date": "Wed, 21 Oct 2026 23:36:39 GMT",
+        "content-type": "application/json",
+        "content-length": "14587284",
+        "vary": "Accept, Cookie, Origin",
+        "allow": "GET, HEAD, OPTIONS",
+        "x-frame-options": "SAMEORIGIN",
+        "connection": "close"
+      }
+    }
+  ]
+}

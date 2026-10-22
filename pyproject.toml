@@ -30,3 +30,4 @@ include = ["smart_beta*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["realdata: needs the real Dataset v1.2 data store and a built panel"]
