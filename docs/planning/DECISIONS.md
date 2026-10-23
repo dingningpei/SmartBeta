@@ -5,6 +5,47 @@
 
 ---
 
+## D2 · 2026-10-22 · 向量化求值器 + 回测建成，58 个非事件 C3 候选与 legacy 逐期序列等价
+
+**决定。** 新增 `smart_beta/expr/`（legacy JSON 表达式 → AST → numpy 求值，rolling/lag/rank/standardize 语义
+按 `spec/transforms.py`）和 `smart_beta/backtest/`（分组排序、多空、换手成本、T0/TS/TD 情景、NW t）。
+等价目标是 Campaign-3 的 99 个候选在 IS 上的 B-T0 / B-TS 逐期 gross 与 net 序列（`screen_cache/*.export.json`）。
+
+**结果。**
+
+| 项 | 值 |
+|---|---|
+| 非事件 spec（SIMPLE 35 + STD_X_RANK 23） | **58/58 等价**，T0 与 TS、gross 与 net，最大相对误差 4.8e-13（`exact` 与 `legacy` 两种 rolling 模式都通过） |
+| 事件 spec（EVENT_SIMPLE 41） | 0/41，事件原语（K0/K1 时点、days_since、EAR）尚未按 legacy 语义移植；第 3 周目标 |
+| 单因子：求值 | 0.2–1.3 s（含 252 日窗口和横截面算子） |
+| 单因子：三情景月度回测 | 0.04 s |
+| 单因子：周度 TD 回测（231 个 formation） | 0.04 s |
+| legacy 同一评估 | 143 s / 3.3 GB |
+| 测试 | `tests/expr` 24 个单元测试 0.7 s；`tests/backtest` 5 个真实数据测试 5 分钟（99 个 spec × 2 模式） |
+
+**为对齐 legacy 而确认的三条语义（都已写进代码注释和 PANEL_DESIGN）。**
+1. **P-Q 隔离 overlay 在求值前把被隔离的输入格子置 NaN。** `pqv2_evaluation._alias_frames` 对 tri/ret/dv
+   施加 `Overlay.mask`（状态 1 QUARANTINED、2 PROPAGATED）。Panel 新增 `inputs/pq_mask_{tri,ret,dv}`
+   （tri 651,408 格、ret 7,560、dv 5,193），`expr.inputs.inputs_for(..., overlay=True)` 默认施加。
+   用同样掩码重跑 legacy 流水线，declaration 哈希与导出文件逐字节一致，是这次定位的决定性证据。
+2. **最后交易日恰为 f+h 的成员也是 terminal-affected。** T0 值不变，但 TS/TD 的 τ 要施加。原实现用
+   `(f, f+h)` 开区间，导致 TS 全部不一致；改为 `[f, f+h]`。
+3. **实现收益的权威是 `returns/daily_returns.parquet`。** trusted 帧会把退市前尾部的零收益 VALID 行排除在许可段外
+   （实测只有 YHOO 2017-06 的 7 行），legacy 的 D7b 用 daily_returns 的 VALID 行复合到最后一个有效日。Panel 对
+   daily_returns 覆盖的 1,920 只用其 VALID 行作为实现收益，其余 key 用 trusted 回移。
+
+**排除的方案。** 累积和（cumsum）rolling：在 dv 这种动态范围 1e-4 到 1e12 的数据上，舍入误差会翻转
+rank-first 的分组边界，8 个 STD_X_RANK spec 的序列偏差达 33%。已删除；atlas 阶段改为按 (字段, 算子, 窗口)
+缓存 rolling 结果。pandas 自己的在线算法在零成交量名字上也有 4.7e-6 的相对误差，但那些名字不在 top-1000 内。
+
+**未做。** 事件层；EWC t（`science/procedures`）尚未平移到 `backtest/stats.py`；IC 统计量未写；周度 formation
+的 HAC 滞后阶数沿用 6（21 日持有 / 5 日步长约 4 阶，够用，但应参数化）。没有提交。
+
+**下一步（第 3 周）。** 事件原语移植并对齐 41 个事件 spec；IC / rank-IC 与 EWC t；`search/` 平移 C4 的
+contract/A4/walk-forward 并用 `c4m1e_runs` 的记录离线重放 M1-e。
+
+---
+
 ## D1 · 2026-10-22 · 探索层 Panel 建成，与 legacy 容差等价
 
 **决定。** 新代码放在 `smart_beta/panel/`（builder、loader、OHLC worker、source 解析），只依赖

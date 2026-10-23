@@ -39,6 +39,7 @@
 | `clv` | float32 | `(close − low)/(high − low)`，`high == low` 时 NaN | 收盘位置 |
 | `gk_var` | float32 | Garman-Klass 单日方差项 `0.5·ln(h/l)² − (2ln2−1)·ln(c/o)²` | 区间波动率估计量的日项，rolling 后开方 |
 | `ea_days_since` | int16 | `edgar-*/events.parquet` 的 `k_session`（开发期，仅 `EA_8K202`） | 距最近一次已知财报公告的交易日数；无公告为 −1 |
+| `pq_mask_tri`, `pq_mask_ret`, `pq_mask_dv` | bool | `quarantine/pq-*/input_states.parquet`，状态 1、2 | P-Q 隔离 overlay。legacy 在求值前把这些格子置 NaN（`_alias_frames`）；`expr.inputs.inputs_for(overlay=True)` 默认施加 |
 | `ea_ear_last` | float32 | 同上 + `realized/ret` | 最近一次已知公告的两日收益 `(1+r_k)(1+r_{k+1})−1`，从行 k+2 起前向携带到下一次公告的值可知为止 |
 
 OHLC 的质量规则：`open/high/low ≤ 0`、`high < low`、`high < max(open, close)`、`low > min(open, close)` 的行整行置 NaN 并计数；`qc/day_flags.parquet` 里标为非 VALID 的证券日同样置 NaN。OHLC 在契约里是 LIVE_RECORDED / NOT_CERTIFIED，Panel 原样继承这个标签，报告里披露。
@@ -47,11 +48,11 @@ OHLC 的质量规则：`open/high/low ≤ 0`、`high < low`、`high < max(open, 
 
 | 字段 | dtype | 来源 | 说明 |
 |---|---|---|---|
-| `ret` | float64 | `inputs/ret` 向前移一行 | 行 d 上是 d 当日的总收益；forward return 从 f+1 起累乘，与 `evaluation/forward_returns.py` 的"严格在 f 之后"一致 |
+| `ret` | float64 | `returns/daily_returns.parquet` 的 VALID 行（覆盖 1,920 只成员 key，其余会话 NaN）；未覆盖的 key 用 `inputs/ret` 向前移一行 | 行 d 上是 d 当日的总收益；forward return 从 f+1 起累乘。以 daily_returns 为权威是因为 trusted 帧会漏掉退市前尾部的零收益 VALID 行（D2） |
 | `valid` | bool | `returns/daily_returns.parquet` 的 `session_status == VALID`，扩展到全部 key | 无效日不参与累乘；窗口内有无效日则该标签 NaN（契约 §10：不前向填充） |
 | `last_session` | int32，每 key 一个 | `qc/security_qc.parquet` 的 `last_usable_date` | 证券最后一个可用交易日的行号；`> len(dates)−1` 表示超出开发期 |
 
-**终止情景不预存三张矩阵。** TS 和 TD 的 τ 取决于证券在该因子该 formation 落在哪条腿（契约 §9.4，v2.5 V25-2），只能在回测时按腿施加。回测对 (f, h) 判定 `affected = f ≤ last_session ≤ f+h`（含 f：最后交易日恰为 formation 日的成员观测路径为空，legacy 同样记为受影响），然后 `v = (1+R_obs)(1+τ_leg) − 1`，τ 按情景取：T0 为 0；TS 多头 −1、空头 +1；TD 多头 −0.55、空头 +0.55；中间分组为 0。这修正了框架文档 §4 里"三张收益矩阵"的说法。
+**终止情景不预存三张矩阵。** TS 和 TD 的 τ 取决于证券在该因子该 formation 落在哪条腿（契约 §9.4，v2.5 V25-2），只能在回测时按腿施加。回测对 (f, h) 判定 `affected = f ≤ last_session ≤ f+h`（两端都含：最后交易日恰为 f 的成员观测路径为空；恰为 f+h 的成员 T0 值是全窗口收益但 TS/TD 仍施加 τ），然后 `v = (1+R_obs)(1+τ_leg) − 1`，τ 按情景取：T0 为 0；TS 多头 −1、空头 +1；TD 多头 −0.55、空头 +0.55；中间分组为 0。这修正了框架文档 §4 里"三张收益矩阵"的说法。
 
 ### 2.3 `universe/`：资格层
 

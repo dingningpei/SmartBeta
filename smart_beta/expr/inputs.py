@@ -1,0 +1,47 @@
+"""Map legacy FactorSpec input roles onto Panel input matrices."""
+
+from __future__ import annotations
+
+import re
+
+import numpy as np
+
+from smart_beta.panel.panel import Panel
+
+_RECENT = re.compile(r"^event_recent_ea_w(\d+)$")
+
+#: Roles whose Panel realisation has been equivalence-verified against legacy.
+VERIFIED_ROLES = frozenset({"tri", "ret", "dv"})
+
+
+def role_matrix(panel: Panel, role: str, *, overlay: bool = True) -> np.ndarray:
+    """(T, K) float64 for a legacy role.
+
+    ``overlay=True`` applies the P-Q quarantine overlay (masked cells -> NaN) to
+    tri/ret/dv, which is what the legacy B series were evaluated on.  Event roles
+    are provisional (see module note).
+    """
+    if role in ("tri", "ret", "dv"):
+        a = np.array(panel.input(role), dtype=np.float64)
+        if overlay:
+            a[np.asarray(panel.pq_mask(role))] = np.nan
+        return a
+    if role in ("open", "high", "low", "close", "intraday", "overnight", "range", "clv", "gk_var"):
+        return np.asarray(panel.input(role), dtype=np.float64)
+    if role == "event_days_since_ea":
+        d = np.asarray(panel.input("ea_days_since"), dtype=np.float64)
+        d[d < 0] = np.nan
+        return d
+    if role == "event_ear_k_kp1":
+        return np.asarray(panel.input("ea_ear_last"), dtype=np.float64)
+    m = _RECENT.match(role)
+    if m:
+        w = int(m.group(1))
+        d = np.asarray(panel.input("ea_days_since"), dtype=np.float64)
+        out = np.where(d < 0, np.nan, (d <= w).astype(np.float64))
+        return out
+    raise KeyError(f"unknown input role {role!r}")
+
+
+def inputs_for(panel: Panel, roles, *, overlay: bool = True) -> dict[str, np.ndarray]:
+    return {r: role_matrix(panel, r, overlay=overlay) for r in roles}

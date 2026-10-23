@@ -81,6 +81,12 @@ class Panel:
             raise KeyError(f"unknown input field {name!r}; known: {INPUT_FIELDS}")
         return self._load(f"inputs/{name}")
 
+    def pq_mask(self, name: str) -> np.ndarray:
+        """(T, K) bool: P-Q quarantine overlay for 'tri' | 'ret' | 'dv' (True = masked)."""
+        if name not in ("tri", "ret", "dv"):
+            raise KeyError("pq_mask exists for tri, ret, dv only")
+        return self._load(f"inputs/pq_mask_{name}")
+
     def realized(self, name: str = "ret") -> np.ndarray:
         """Realized matrix (T, K), unlagged (row d = session d)."""
         if name not in REALIZED_FIELDS:

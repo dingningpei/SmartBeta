@@ -26,7 +26,7 @@ import pandas as pd
 from smart_beta.panel.ohlc import read_ohlc
 from smart_beta.panel.sources import Sources, fingerprint, panel_id_from, resolve_sources
 
-BUILDER_VERSION = "panel-builder-0.1.0"
+BUILDER_VERSION = "panel-builder-0.3.0"
 EPOCH = date(1970, 1, 1)
 EA_EVENT_TYPE = "EA_8K202"
 FIRST_RESEARCH_FORMATION = date(2016, 1, 29)
@@ -160,6 +160,30 @@ def _lag_one(a: np.ndarray) -> np.ndarray:
     return out
 
 
+# --------------------------------------------------------------------------- quarantine overlay
+
+PQ_INPUTS = {"daily_total_return": "ret", "dollar_volume": "dv", "total_return_index": "tri"}
+
+
+def _build_pq_masks(src: Sources, dates: np.ndarray, kidx: dict[str, int], T: int, K: int) -> tuple[dict[str, np.ndarray], dict[str, int]]:
+    """P-Q v2 overlay (quarantine rules Q3): input cells in state QUARANTINED (1) or
+    PROPAGATED (2) are masked to NaN before any factor evaluation (legacy
+    ``pqv2_evaluation._alias_frames`` / ``quarantine.Overlay.mask``).  Keyed on the
+    lagged ``row_date`` grid, exactly like the trusted inputs."""
+    st = pd.read_parquet(src.quarantine / "input_states.parquet", columns=["input", "row_date", "security_key", "state"])
+    st = st[st["state"].isin([1, 2]) & st["security_key"].isin(kidx)]
+    masks = {f: np.zeros((T, K), dtype=bool) for f in PQ_INPUTS.values()}
+    counts = {}
+    for name, fld in PQ_INPUTS.items():
+        sub = st[st["input"] == name]
+        r = np.searchsorted(dates, _d2i(sub["row_date"]))
+        inb = (r < T) & (dates[np.minimum(r, T - 1)] == _d2i(sub["row_date"]))
+        c = sub["security_key"].map(kidx).to_numpy(dtype=np.int64)
+        masks[fld][r[inb], c[inb]] = True
+        counts[f"pq_masked_{fld}"] = int(masks[fld].sum())
+    return masks, counts
+
+
 # --------------------------------------------------------------------------- universe / events
 
 def _build_universe(src: Sources, dates: np.ndarray, kidx: dict[str, int]) -> dict[str, np.ndarray]:
@@ -267,10 +291,25 @@ def build_panel(data_store: Path | str | None = None, out_root: Path | str | Non
         raise PanelBuildError(f"{tri_outside} TRI values lie outside admitted segments")
     _log("segments: every TRI value lies inside an admitted segment", t0)
 
-    # realized returns: row s = session s
+    # realized returns: row s = session s.
+    # Base: the trusted (lagged) return shifted back one row.  Authority for the
+    # label side: returns/daily_returns.parquet (the D7a observed panel) -- for every
+    # key it covers, its VALID rows are the realized returns and every other
+    # session is NaN.  The trusted frame drops a terminated name's trailing
+    # (zero-return, still VALID) sessions from its admitted segment, so without
+    # this override terminal paths would end early (87 keys; e.g. YHOO 2017-06).
     realized = np.empty_like(inputs["ret"])
     realized[:-1] = inputs["ret"][1:]
     realized[-1] = np.nan
+    dr = pd.read_parquet(src.returns / "daily_returns.parquet", columns=["security_key", "date", "session_status", "daily_total_return"])
+    dr = dr[dr["security_key"].isin(kidx)]
+    dcols = np.unique(dr["security_key"].map(kidx).to_numpy(dtype=np.int64))
+    realized[:, dcols] = np.nan
+    ok = dr[dr["session_status"] == "VALID"]
+    r = np.searchsorted(dates, _d2i(ok["date"]))
+    inb = (r < T) & (dates[np.minimum(r, T - 1)] == _d2i(ok["date"]))
+    realized[r[inb], ok["security_key"].map(kidx).to_numpy(dtype=np.int64)[inb]] = ok["daily_total_return"].to_numpy(dtype=np.float64)[inb]
+    n_last_fill = int(len(dcols))
     valid = ~np.isnan(realized)
 
     # last usable session per key
@@ -297,6 +336,8 @@ def build_panel(data_store: Path | str | None = None, out_root: Path | str | Non
         inputs[f] = _lag_one(a).astype(np.float32)
     _log("ohlc derived and lagged", t0)
 
+    pq_masks, pq_counts = _build_pq_masks(src, dates, kidx, T, K)
+    _log(f"quarantine overlay: {pq_counts}", t0)
     uni = _build_universe(src, dates, kidx)
     _log(f"universe: {len(uni['formations_m'])} monthly, {len(uni['formations_w'])} weekly formations", t0)
     ea_days, ea_ear, ea_counts = _build_events(src, dates, kidx, realized)
@@ -315,6 +356,8 @@ def build_panel(data_store: Path | str | None = None, out_root: Path | str | Non
         np.save(root / "axes" / f"{n}.npy", uni[n])
     for f, a in inputs.items():
         np.save(root / "inputs" / f"{f}.npy", a)
+    for f, m in pq_masks.items():
+        np.save(root / "inputs" / f"pq_mask_{f}.npy", m)
     np.save(root / "realized" / "ret.npy", realized)
     np.save(root / "realized" / "valid.npy", valid)
     np.save(root / "realized" / "last_session.npy", last_session)
@@ -329,16 +372,17 @@ def build_panel(data_store: Path | str | None = None, out_root: Path | str | Non
         "design": "docs/planning/PANEL_DESIGN.md",
         "sources": {
             "trusted_inputs": str(src.trusted_inputs), "returns": str(src.returns), "universe": str(src.universe),
-            "identity": str(src.identity), "qc": str(src.qc), "edgar": str(src.edgar), "raw_prices": str(src.raw_prices),
+            "identity": str(src.identity), "qc": str(src.qc), "quarantine": str(src.quarantine), "edgar": str(src.edgar), "raw_prices": str(src.raw_prices),
             "contract": str(src.contract) if src.contract else None,
         },
         "fingerprint": fp,
         "dims": {"T": T, "K": K, "first_date": str(EPOCH + timedelta(days=int(dates[0]))), "last_date": str(EPOCH + timedelta(days=int(dates[-1]))),
                  "formations_m": int(len(uni["formations_m"])), "formations_w": int(len(uni["formations_w"]))},
-        "fields": {"inputs": sorted(inputs), "realized": ["ret", "valid", "last_session"], "universe": ["rank_m", "top200_m", "top500_m", "top1000_m"]},
-        "lag": "inputs row d = value known at close(d-1) (contract §11.1); realized row d = session d",
+        "fields": {"inputs": sorted(inputs), "pq_masks": sorted(f"pq_mask_{f}" for f in pq_masks), "realized": ["ret", "valid", "last_session"], "universe": ["rank_m", "top200_m", "top500_m", "top1000_m"]},
+        "pq_overlay": "inputs/pq_mask_{tri,ret,dv}: P-Q v2 states 1 (QUARANTINED) and 2 (PROPAGATED); apply as NaN before evaluation to match legacy B series",
+        "lag": "inputs row d = value known at close(d-1) (contract §11.1); realized row d = session d (daily_returns VALID rows for covered keys, trusted-shifted elsewhere)",
         "ohlc_status": "LIVE_RECORDED / NOT_CERTIFIED (contract §7); within-day ratios only, unadjusted",
-        "qc": {**ohlc_counts, **ea_counts, "tri_outside_admitted_segments": tri_outside, "last_session_fallback": n_fallback},
+        "qc": {**ohlc_counts, **ea_counts, **pq_counts, "tri_outside_admitted_segments": tri_outside, "last_session_fallback": n_fallback, "realized_keys_from_daily_returns": n_last_fill},
         "build": {"elapsed_s": round(elapsed, 1), "max_rss_mb": round(maxrss_mb, 1), "jobs": jobs},
         "excludes": "reserve_sealed never opened; axis ends at DEVELOPMENT_END",
     }

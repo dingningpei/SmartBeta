@@ -47,6 +47,7 @@ class Sources:
     universe: Path
     identity: Path
     qc: Path
+    quarantine: Path
     edgar: Path
     raw_prices: Path
     contract: Path | None
@@ -63,6 +64,7 @@ class Sources:
             ("universe", self.universe),
             ("identity", self.identity),
             ("qc", self.qc),
+            ("quarantine", self.quarantine),
             ("edgar", self.edgar),
         ):
             for p in sorted(d.glob("*.parquet")):
@@ -70,7 +72,7 @@ class Sources:
         return out
 
     def assert_no_reserve(self) -> None:
-        for p in (self.trusted_inputs, self.returns, self.universe, self.identity, self.qc, self.edgar, self.raw_prices):
+        for p in (self.trusted_inputs, self.returns, self.universe, self.identity, self.qc, self.quarantine, self.edgar, self.raw_prices):
             if RESERVE_DIR in p.parts:
                 raise PanelSourceError(f"reserve path is forbidden for the explore panel: {p}")
 
@@ -97,6 +99,7 @@ def resolve_sources(data_store: Path | str | None = None, repo_root: Path | str 
         universe=_single(derived / "universe", "u-"),
         identity=_single(derived / "identity", "i-"),
         qc=_single(derived / "qc", "q-"),
+        quarantine=_single(derived / "quarantine", "pq-"),
         edgar=edgar[0],
         raw_prices=raw_prices,
         contract=contract if contract.is_file() else None,
