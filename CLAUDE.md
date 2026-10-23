@@ -45,8 +45,9 @@ docs/                  全部文档：历史认证、campaign 结果、planning/
    `docs/campaign*_precommitment.md` 等）不改。
 7. **不请求新数据。** 数据范围：Dataset v1.2 量价 + OHLC + EDGAR 公告事件。基本面附加包未购买（见 DECISIONS/记忆）。
 8. **桌面机**（WSL2，见记忆）只跑探索层；被引用的数字在笔记本上重算。
-9. **S6 冻结（D11/D12）。** `docs/planning/s6_frozen.json` 的 `code_manifest` 列出的 21 个源文件（含 `backtest/sort.py`、
-   `search/construction.py`、`expr/*`、`panel/panel.py`）和三个 S6 文档不得修改；`tests/confirm` 会因任何改动失败。
+9. **S6 冻结（D11/D12）。** `docs/planning/s6_frozen.json` 的 `code_manifest`（24 个源文件，含 `backtest/sort.py`、`search/construction.py`、
+   `expr/*`、`panel/*`）、`panel_manifest`（`data_store/panel/5c68002534ad93df/` 的 31 个文件，不要重建或删除这个 Panel）和三个 S6 文档不得修改；
+   `tests/confirm` 会因任何改动失败。
    需要改，先作废 S6 预注册。`smart_beta.confirm.tb_read --authorized` 只在用户在对话中明确授权读数后运行，不作为"检查"运行。
 
 ## 4. 常用命令

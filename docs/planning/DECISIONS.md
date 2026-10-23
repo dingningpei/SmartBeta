@@ -22,7 +22,12 @@
 - `tests/confirm/test_tb_read_gate.py`（8 个）：当前工作区与冻结记录一致；文档、Panel、单个代码文件、缺失清单任一不符都拒绝；
   `--authorized` 配错误哈希时在加载 Panel 之前退出（`load_panel`/`read_window` 换成绊线）。**没有任何测试读 T-B。**
 
-**后果。** 清单内 21 个文件从现在起视为冻结；要改，先作废 S6 预注册。EDGAR 识别困境退市等改进只能以新情景名作为披露加入，
+**补遗（同日）：Panel 内容也纳入。** 只核对 Panel id 不够：id 由来源指纹和 `BUILDER_VERSION` 字符串决定，改了 `build.py`
+而不改版本号重建，或手改一个 `.npy`，id 不变而读数改变。`s6_frozen.json` 新增 `panel_manifest`（Panel 目录下 31 个文件的 SHA-256，
+不含 manifest.json），`code_manifest` 加入 `panel/build.py`、`ohlc.py`、`sources.py`（共 24 个文件）；`verify_frozen` 在加载数据前一并核对，
+门禁测试共 12 个。冻结文档 §6 的"核对代码提交号"由这两份清单取代，属于已披露的偏离，冻结文档本身不改。
+
+**后果。** 两份清单内的 24 个源文件和 31 个 Panel 文件从现在起视为冻结；要改，先作废 S6 预注册。EDGAR 识别困境退市等改进只能以新情景名作为披露加入，
 不能改 `TDD`。
 
 **状态：** 读数**未授权**。

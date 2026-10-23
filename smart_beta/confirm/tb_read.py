@@ -55,6 +55,7 @@ def verify_frozen(frozen: dict, panel_dir: Path | str, root: Path = ROOT) -> dic
 
     * the three frozen documents (prereg, pool, selection);
     * the Panel id (read from the panel's manifest.json only, no arrays);
+    * every file of the Panel directory in ``frozen["panel_manifest"]`` (D12);
     * every new-core source file in ``frozen["code_manifest"]`` (D12): the read's semantics
       (TDD threshold, winsorisation, buckets, rank-average rule, NW t) live in code, not in
       the documents, so an unrecorded code edit would silently change the frozen read.
@@ -68,6 +69,17 @@ def verify_frozen(frozen: dict, panel_dir: Path | str, root: Path = ROOT) -> dic
     man = json.loads((Path(panel_dir) / "manifest.json").read_text())
     if man.get("panel_id") != frozen.get("panel"):
         bad["panel"] = (man.get("panel_id"), frozen.get("panel"))
+    # the Panel's contents, not only its id: a rebuild with an edited builder (same BUILDER_VERSION) or a
+    # hand-edited array keeps the id but changes the read
+    pman = frozen.get("panel_manifest")
+    if not pman:
+        bad["panel_manifest"] = ("missing", "required since D12")
+    else:
+        for rel, want in sorted(pman.items()):
+            f = Path(panel_dir) / rel
+            got = sha256(f) if f.is_file() else None
+            if got != want:
+                bad[f"panel:{rel}"] = (got, want)
     code = frozen.get("code_manifest")
     if not code:
         bad["code_manifest"] = ("missing", "required since D12")
@@ -79,7 +91,7 @@ def verify_frozen(frozen: dict, panel_dir: Path | str, root: Path = ROOT) -> dic
                 bad[f"code:{rel}"] = (got, want)
     if bad:
         raise FrozenMismatch(f"frozen-hash mismatch, refusing to read T-B: {bad}")
-    return {"verified_docs": sorted(docs), "verified_code_files": len(code), "panel": man.get("panel_id")}
+    return {"verified_docs": sorted(docs), "verified_code_files": len(code), "verified_panel_files": len(pman), "panel": man.get("panel_id")}
 
 
 def git_head() -> str:
