@@ -14,7 +14,19 @@ W_DV = (5, 10, 21, 42, 63, 126, 252)                  # dv rolling windows
 W_OHLC = (5, 10, 21, 63)
 LAGS = (5, 21)
 
-COARSE = {"A": A_GRID, "B": B_GRID, "W_RET": W_RET, "W_DV": W_DV, "W_OHLC": W_OHLC, "LAGS": LAGS}
+COARSE = {"A": A_GRID, "B": B_GRID, "W_RET": W_RET, "W_DV": W_DV, "W_OHLC": W_OHLC, "LAGS": LAGS,
+          "T4_W": (21, 63, 126, 252), "T5_TRI": ((0, 21), (0, 63), (21, 252), (0, 252)), "T5_DV": ((5, 63), (21, 126), (5, 252)),
+          "T6_TRI": ((0, 21), (21, 126), (21, 252), (63, 252)), "T6_DV": ((5, 63), (5, 126), (21, 126), (21, 252))}
+
+FINE = {"A": (0, 3, 5, 10, 15, 21, 42, 63), "B": (5, 10, 15, 21, 30, 42, 63, 84, 126, 189, 252, 378, 504),
+        "W_RET": (5, 10, 15, 21, 30, 42, 63, 84, 126, 189, 252), "W_DV": (5, 10, 15, 21, 30, 42, 63, 84, 126, 189, 252),
+        "W_OHLC": (5, 10, 15, 21, 42, 63, 126), "LAGS": (5, 21),
+        "T4_W": (10, 21, 42, 63, 126, 252),
+        "T5_TRI": ((0, 5), (0, 10), (0, 21), (0, 63), (0, 126), (21, 126), (21, 252), (0, 252), (63, 252)),
+        "T5_DV": ((5, 21), (5, 63), (10, 63), (21, 126), (5, 252), (21, 252)),
+        "T6_TRI": ((0, 10), (0, 21), (5, 21), (21, 63), (21, 126), (21, 252), (63, 252), (0, 252)),
+        "T6_DV": ((5, 21), (5, 63), (10, 63), (5, 126), (21, 126), (21, 252), (5, 252), (63, 252))}
+GRIDS = {"coarse": COARSE, "fine": FINE}
 
 
 def F(role: str) -> dict:
@@ -89,14 +101,14 @@ def enumerate_templates(grid: dict | None = None, *, with_ohlc: bool = True, wit
     for w1, w2 in dv_pairs:
         yield from emit("T3", f"dv_{w1}_{w2}", [("w1", w1), ("w2", w2)], div(roll("mean", F("dv"), w1), roll("mean", F("dv"), w2)), True)
     # T4 risk-adjusted momentum: TRI ratio / rolling_std(ret, w)
-    for (a, b), w in product(tri_pairs, (21, 63, 126, 252)):
+    for (a, b), w in product(tri_pairs, g["T4_W"]):
         yield from emit("T4", f"tri_{a}_{b}_over_std{w}", [("a", a), ("b", b), ("w", w)], div(tri_ratio(a, b), roll("std", F("ret"), w)), True)
     # T5 interactions: TRI ratio x dv ratio
-    for (a, b), (w1, w2) in product([(0, 21), (0, 63), (21, 252), (0, 252)], [(5, 63), (21, 126), (5, 252)]):
+    for (a, b), (w1, w2) in product(g["T5_TRI"], g["T5_DV"]):
         yield from emit("T5", f"tri_{a}_{b}_x_dv_{w1}_{w2}", [("a", a), ("b", b), ("w1", w1), ("w2", w2)],
                         mul(tri_ratio(a, b), div(roll("mean", F("dv"), w1), roll("mean", F("dv"), w2))), True)
     # T6 STD_X_RANK: standardize(TRI ratio) * rank(dv ratio)
-    for (a, b), (w1, w2) in product([(0, 21), (21, 126), (21, 252), (63, 252)], [(5, 63), (5, 126), (21, 126), (21, 252)]):
+    for (a, b), (w1, w2) in product(g["T6_TRI"], g["T6_DV"]):
         yield from emit("T6", f"stdx_tri_{a}_{b}_rank_dv_{w1}_{w2}", [("a", a), ("b", b), ("w1", w1), ("w2", w2)],
                         mul(cs("standardize", tri_ratio(a, b)), cs("rank", div(roll("mean", F("dv"), w1), roll("mean", F("dv"), w2)))), True)
     # T7 events (EA drift and its conditional forms)
@@ -119,7 +131,7 @@ def enumerate_templates(grid: dict | None = None, *, with_ohlc: bool = True, wit
         for w in WO + (126,):
             yield from emit("T11", f"gk_{w}", [("w", w)], roll("mean", F("gk_var"), w), False)
         # T12 extremes (lottery): rolling max of daily return / of intraday range
-        for w in (5, 10, 21, 42):
+        for w in tuple(w for w in WO if w <= 63):
             yield from emit("T12", f"max_ret_{w}", [("w", w)], roll("max", F("ret"), w), False)
             yield from emit("T12", f"max_range_{w}", [("w", w)], roll("max", F("range"), w), False)
 

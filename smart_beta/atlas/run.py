@@ -193,7 +193,7 @@ def run_atlas(
         turn = float(np.nanmean(td.turnover[1:])) if td.turnover.size > 1 else np.nan
         rows.append({
             "spec_id": ts.spec_id, "template": ts.template, "certifiable": ts.certifiable, "params": json.dumps(dict(ts.params)),
-            "expression": to_text(expr), "lookback": expr.lookback(),
+            "expression": to_text(expr), "expression_json": json.dumps(ts.expression, sort_keys=True), "lookback": expr.lookback(),
             "coverage": float(np.mean(td.n_sortable) / 1000.0),
             "ic_mean": ic_mean, "ic_t": ic_t, "ic_ir": float(ic_fin.mean() / ic_fin.std(ddof=1)) if ic_fin.size > 2 and ic_fin.std(ddof=1) > 0 else np.nan,
             "ic_hit": float((ic_fin > 0).mean()) if ic_fin.size else np.nan, "ic_n": int(ic_fin.size),
@@ -236,7 +236,7 @@ def run_atlas(
     manifest = {
         "panel_id": panel.manifest["panel_id"], "fold": [str(IS_START), str(IS_END)], "n_specs": len(specs), "n_ok": int(table["error"].isna().sum()) if "error" in table else len(table),
         "elapsed_s": round(time.time() - t0, 1), "memo": {"hits": memo.hits, "misses": memo.misses, "dtype": "float32"},
-        "grids": {k: list(v) for k, v in (grid or {}).items()}, "with_ohlc": with_ohlc, "with_lags": with_lags,
+        "grids": {k: [list(x) if isinstance(x, tuple) else x for x in v] for k, v in (grid or {}).items()}, "with_ohlc": with_ohlc, "with_lags": with_lags,
         "ic_target": "21-session forward return, terminal-affected names excluded, top-1000 members, weekly grid",
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
@@ -256,11 +256,14 @@ def main(argv=None) -> int:
     ap.add_argument("--no-ohlc", action="store_true")
     ap.add_argument("--no-lags", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--grid", default="coarse", choices=("coarse", "fine"))
     ap.add_argument("--null", type=int, default=0, help="run the S2 demeaned block-bootstrap null with this many draws")
     ap.add_argument("--families", action="store_true", help="run the S3 family clustering after the atlas")
     a = ap.parse_args(argv)
     panel = load_panel(a.panel)
-    out = run_atlas(panel, a.out, with_ohlc=not a.no_ohlc, with_lags=not a.no_lags, limit=a.limit)
+    from smart_beta.atlas.templates import GRIDS
+
+    out = run_atlas(panel, a.out, grid=GRIDS[a.grid], with_ohlc=not a.no_ohlc, with_lags=not a.no_lags, limit=a.limit)
     from smart_beta.atlas.report import render_markdown
 
     (out / "atlas.md").write_text(render_markdown(out))

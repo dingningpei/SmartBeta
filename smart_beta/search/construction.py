@@ -164,7 +164,10 @@ def run_construction(
     t = t[keep].reset_index(drop=True)
     ls, ic = ls[keep], ic[keep]
     S, F = ls.shape
-    expr_by_id = {s.spec_id: s.expression for s in enumerate_templates()}
+    # the atlas's own grid (manifest) so every spec id resolves; JSON lists -> tuples
+    man = json.loads((out / "manifest.json").read_text())
+    grid = {k: tuple(tuple(x) if isinstance(x, list) else x for x in v) for k, v in (man.get("grids") or {}).items()} or None
+    expr_by_id = {s.spec_id: s.expression for s in enumerate_templates(grid)}
     src, fn = RULES[rule]
     X = ic if src == "ic" else ls
     origins = list(range(train, F - test + 1, step))
