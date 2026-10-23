@@ -5,6 +5,28 @@
 
 ---
 
+## D11 · 2026-10-23 · S6 预注册冻结（读数未授权）
+
+**决定（用户 2026-10-23）：** "预注册文档冻结，记录哈希。读数待我另行授权。"
+
+| 对象 | SHA-256 |
+|---|---|
+| `docs/planning/S6_PREREGISTRATION_2026-10-23.md` | `7e0771d3519400dd770d56b670f31ebba8c52a3f009299987ea5410b826b1c9b` |
+| `docs/planning/s6_pool_specs.json` | `2112e7c6cb7385da2285e727caa38c74991bee9850966f42e7afaaba0c3c7685` |
+| `docs/planning/s6_selection_is.json` | `7e5d7a65d70948f99b0c39881c455099a72132ad2306c9485eb59a7d7b219b8a` |
+| 冻结提交 | `1fc184ac61eb2f26e1c0cd3085884c61bdea7d28` |
+| Panel / atlas | `5c68002534ad93df` / `fine_2026-10-23` |
+
+哈希同时存在 `docs/planning/s6_frozen.json`；`smart_beta/confirm/tb_read.py --authorized --frozen docs/planning/s6_frozen.json`
+读数前逐字节核对前三个文件与 Panel id，不一致即拒绝。提交号只记录、不强制，以免后续无关提交使读数不可能。
+
+**冻结后的规则。** 过程参数、候选池、IS 选择、判定规则、披露项都不再改动。T-B 只读一次，结果无论如何记录封存。
+若发现必须改动，作废本预注册并以新编号另写一份，旧的保留。
+
+**状态：** 读数**未授权**。
+
+---
+
 ## D10 · 2026-10-23 · S6 预注册草稿与读数脚本（未冻结，未读 T-B）
 
 **决定（用户 2026-10-23）。** 为"`ls_t` 规则 + 秩平均 k=3 + 持有 63 日"写 S6 预注册文档，不读任何干净数据。
