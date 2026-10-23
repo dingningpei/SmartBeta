@@ -219,7 +219,8 @@ confirm: 预注册的 Expr + 密封 fold → 同一套 backtest → 哈希 + 记
 | 第 1 周 Panel + 等价基线 | **完成**，提交 f11101c | 10 个等价测试；构建 56 s，加载 7 ms |
 | 第 2 周 expr + backtest | **完成**，提交 3a7d8a0 | 58 个非事件 C3 候选逐期序列等价到 5e-13 |
 | 第 3 周 事件层 / 统计量 / search / M1-e 重放 | **完成**（提交见 D3） | 99/99 C3 候选等价；M1-e 4 个 run 285 s 重放，训练窗 B 指标一致到 1e-15 |
-| 第 4 周 S1 全景图 / S2 空分布 / S3 家族 / legacy 搬迁 / CLAUDE.md | 进行中 | `smart_beta/atlas/` 已有模板枚举（粗网格 1,020 个 spec）、缓存求值、报告与置换空分布模块 |
+| 第 4 周 S1 全景图 / S2 空分布 / S3 家族 | **完成**，提交 9e1dc7c | 1,020 个 spec 311 s；IC 层无 spec 超过自举空分布门槛；多空层 18 个成交额比率类为负 |
+| 第 4 周 legacy 搬迁 / CLAUDE.md / README | **完成**（提交见 D5） | `legacy/{smart_beta,tests,scripts,worker_tasks,pilot_*}`，`legacy/docs -> ../docs`；新包 `__path__` 桥接；legacy 在自己目录下 6,981 个测试可收集 |
 
 与原路线的两处偏离：legacy 未在第 1 周物理搬迁（收益为零、风险不小，推到第 4 周）；LLM 生成执行器不再移植（定稿设计里 LLM 不生成表达式）。
 

@@ -1,12 +1,20 @@
-"""smart_beta: modular research package for China A-share factor investing.
+"""smart_beta — explore/confirm factor-research core (see docs/planning/REFACTOR_FRAMEWORK_2026-10-21.md).
 
-Replaces the original standalone notebooks (Beta.ipynb, BetaEffect.ipynb,
-CAPM.ipynb, Factor_Effect.ipynb) with a tested, schema-driven package. See
-package subdirectories for the layered architecture:
+New packages (this directory): ``panel``, ``expr``, ``backtest``, ``search``, ``atlas``.
 
-- data:       schema contract, DataSource interface, universe construction
-- factors:    beta and characteristic construction
-- benchmarks: CAPM / FF3 / FF5 / CH-3 / CH-4 factor construction
-- engines:    portfolio sorting, Fama-MacBeth, spanning tests, inference
-- pipelines:  orchestration layer consumed by the notebooks/ wrappers
+Legacy packages live under ``legacy/smart_beta`` and are **frozen** (read-only;
+they reproduce every historical result and resolve their own hash-bound
+documents through ``legacy/docs -> ../docs``).  They stay importable under their
+historical names (``smart_beta.dataset_v1``, ``smart_beta.evaluation``, ...)
+because this package extends its search path with that directory, so the
+equivalence tests can call legacy code without copies or shims.  New code must
+not import legacy modules; the tests in ``tests/`` are the only consumers.
 """
+
+from __future__ import annotations
+
+from pathlib import Path as _Path
+
+_LEGACY = _Path(__file__).resolve().parents[1] / "legacy" / "smart_beta"
+if _LEGACY.is_dir():
+    __path__.append(str(_LEGACY))  # type: ignore[name-defined]

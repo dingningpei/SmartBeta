@@ -1,243 +1,67 @@
-# SmartBeta — Project Instructions
+# SmartBeta — 项目工作方式（2026-10-22 重写）
 
-This file is the persistent, project-level instruction set for how work in
-this repository is planned and executed. It codifies conventions that were
-already followed informally across Phase 4D-B and Phase 5A (see
-`worker_tasks/phase4d_b/phase4d-b-plan.md` and
-`worker_tasks/phase5a/phase5a-plan.md` for the concrete precedent each rule
-below is extracted from) so they persist across sessions instead of being
-re-derived or silently drifting.
+这份文件只讲**怎么在这个仓库里工作**。研究方法在 `docs/planning/REFACTOR_FRAMEWORK_2026-10-21.md`，
+数据层在 `docs/planning/PANEL_DESIGN.md`，每一次重要决定在 `docs/planning/DECISIONS.md`（倒序，一条一段）。
+旧的九节流程规则（Planning Claude / Pi worker / 冻结 spec / barrier）已经废止；它们的历史记录在
+`legacy/worker_tasks/` 和 `docs/`，不要再按它们执行。
 
-## 1. Role separation
+## 1. 仓库布局
 
-**Planning Claude** (this assistant, in any session working on this repo) is
-Planner + Architect + Orchestrator + Independent Reviewer. It owns:
+```
+smart_beta/            新核心（探索层）：panel / expr / backtest / search / atlas
+tests/                 新核心的测试（panel, expr, backtest, search, atlas）
+legacy/                冻结的旧代码：smart_beta/ tests/ scripts/ worker_tasks/ pilot_* 与原始 notebook
+legacy/docs -> ../docs 符号链接：旧代码按 <repo_root>/docs 解析哈希绑定的方法文档
+docs/                  全部文档：历史认证、campaign 结果、planning/、全景图与重放报告
+../data_store/         数据（仓库外）：discovery_dataset_v1/、panel/<id>/、atlas/<name>/
+```
 
-- methodology/spec planning and architecture decisions;
-- task decomposition, dependency DAG, and file ownership;
-- authoritative base-SHA verification before any task starts;
-- branch/worktree creation for implementation tasks;
-- generating short Pi execution instructions from frozen specs;
-- launching Pi workers once a wave is frozen and explicitly authorized;
-- collecting worker completion/blocker reports;
-- exact-SHA independent review of every worker commit;
-- merge authorization and merge sequencing;
-- barrier regression checks;
-- completed-worktree/branch cleanup;
-- phase-level certification planning.
+- `smart_beta/__init__.py` 把 `legacy/smart_beta` 加进包搜索路径，所以 `smart_beta.evaluation` 这类旧名字
+  仍可导入。**只有 tests/ 里的等价测试可以这样用**；新代码不 import legacy。
+- 跑 legacy 自己的测试：`cd legacy && PYTHONPATH=. ../.venv/bin/pytest tests`。
 
-Planning Claude does **not** normally implement a frozen worker task itself.
-Implementation is the job of **Pi workers** — the implementation-worker
-runtime this repository uses. Pi workers own:
+## 2. 两层制：探索层与确认层
 
-- implementation of their one assigned frozen task, and only that task;
-- their explicitly owned files, and no others;
-- task-local tests and evidence;
-- their own exact completion commit;
-- their own completion/blocker report.
+| | 探索层（explore） | 确认层（confirm） |
+|---|---|---|
+| 目的 | 快、可改、看全景 | 一次预注册的读数，不可自欺 |
+| 数据 | Panel，物理上只含开发期（≤ 2023-06-30 的 IS 行用于搜索；OOS/SEALED 行只在 S6 读） | reserve（2023-07-03 起）由 legacy 的密封 reserve_sealed/ 持有 |
+| 统计量 | B（点估计）、IC、EWC t、自举空分布 | legacy 的 L 下界作为附加披露 |
+| 代码 | 自由重构，容差等价测试 | 预注册文档哈希 + 一次运行 |
+| 用户授权点 | 不需要 | 读干净数据（OOS/SEALED/reserve）、写 K-PIT、开新 campaign |
 
-Pi workers must not redesign frozen methodology. If a Pi worker's own
-evidence contradicts the frozen spec, that is a blocker to report up, not a
-license to silently change the spec.
+**现状：** 探索层已建到 S3（全景图、空分布、家族）；S4–S7 未做。确认层仍由 legacy 代码承担，直到 S6 需要时再平移。
 
-**Do not silently substitute a Claude subagent (via the `Agent` tool) for a
-Pi worker.** A Claude subagent may be used for read-only research/review
-support work the planner itself would otherwise do (e.g. a `fork` to explore
-a question), but never as a stand-in implementer for a frozen task that is
-supposed to go to Pi. See §2 for what to do when Pi cannot actually be
-launched.
+## 3. 开发规则
 
-## 2. Pi is the implementation-worker runtime
+1. **一个 agent 直接实现，小改动，每周一个里程碑提交到 master。** 不写冻结 spec，不开 worker，不做 R1–Rn 退回。
+2. **等价优先于重写。** 任何替代 legacy 行为的代码，先用容差等价测试对上历史结果（现有基线：C3 的 99 个候选逐期序列、
+   M1-e 的训练窗 B 指标），再演进。字节级哈希只保留给确认层。
+3. **测试分三档。** `pytest tests/expr tests/panel tests/atlas` 不到 1 分钟，每次改动跑；
+   `tests/backtest tests/search`（标记 `realdata`，约 15 分钟）在动 panel/expr/backtest 后跑；legacy 全套只在动 legacy 时跑。
+4. **每个有结论的改动写进 `docs/planning/DECISIONS.md`**：决定、依据、验收数字、未做的事。不另写 task/review/barrier 文档。
+5. **描述性结果不做显著性主张。** 报告里写"观测 vs 空分布"，不写"显著"。
+6. **legacy/ 只读。** 要改旧行为，在新核心里实现并写等价测试；legacy 的哈希绑定文档（`docs/discovery_dataset_v1_*`、
+   `docs/campaign*_precommitment.md` 等）不改。
+7. **不请求新数据。** 数据范围：Dataset v1.2 量价 + OHLC + EDGAR 公告事件。基本面附加包未购买（见 DECISIONS/记忆）。
+8. **桌面机**（WSL2，见记忆）只跑探索层；被引用的数字在笔记本上重算。
 
-Once a wave has (1) frozen specifications and (2) explicit execution
-authorization, Planning Claude should launch the required Pi workers
-automatically rather than asking the user to open Pi sessions by hand.
+## 4. 常用命令
 
-**Current operational note (keep this section updated as tooling changes):**
-`ListAgents`/`ToolSearch` show no Claude-Code-native session or tool named
-"Pi" — but a real, separate Pi CLI runtime **is** installed on this machine
-at `/opt/homebrew/bin/pi` (npm package `@earendil-works/pi-coding-agent`,
-confirmed via `pi --help`/`pi --version` — a general-purpose coding agent
-with its own read/bash/edit/write tools, distinct from Claude Code).
+```bash
+# 构建 Panel（约 1 分钟）
+.venv/bin/python -m smart_beta.panel.build --jobs 6
+# 全景图 + 空分布 + 家族（粗网格约 5 分钟）
+.venv/bin/python -m smart_beta.atlas.run --panel ../data_store/panel/<id> --out ../data_store/atlas/<name> --null 1000 --families
+# M1-e 离线重放（约 5 分钟）
+.venv/bin/python -m smart_beta.search.replay_m1e --run-root ../c4m1e_runs/run_root --legacy-out ../c4m1e_runs --panel ../data_store/panel/<id> --out <dir>
+# 快测试 / 真实数据测试 / legacy 测试
+.venv/bin/pytest tests/expr tests/panel tests/atlas -q
+.venv/bin/pytest tests/backtest tests/search -q
+(cd legacy && PYTHONPATH=. ../.venv/bin/pytest tests -q)
+```
 
-**Worker launch mandate (Herdr) — binding from Phase 6 Wave 2 onward:**
-Every Pi implementation worker must be launched **through Herdr** —
-installed at `/opt/homebrew/bin/herdr` (v0.8.0, "terminal workspace manager
-for AI coding agents", with a running local server at
-`~/.config/herdr/herdr.sock` and the relevant surfaces `herdr worktree
-create|open|list` and `herdr agent start|prompt|wait|read|list|get|attach`)
-— so that every worker stays **visible and manageable** in the Herdr
-workspace. **Direct hidden `pi -p`/`--print` child-process launches are
-FORBIDDEN** unless the user explicitly authorizes them for a specific run.
-(Phase 6 Wave 1 was executed with direct `pi --print` child launches; it is
-explicitly grandfathered and is not invalidated by this mandate.) The
-Herdr-managed Pi workflow **has been exercised successfully** in Phase 9: one
-Herdr workspace per task worktree (`w17`–`w1B`, each bound to
-`worktrees/task-p9-*`), one `pi`-kind agent per workspace, all five tasks
-merged, and the workspaces closed at the Phase-9 seal with `herdr workspace
-close <workspace_id>`. The exact launch commands the interim planner used are
-not recorded in the repository, so keep confirming the current syntax
-read-only (`herdr worktree create --help`, `herdr agent start --help`: `herdr
-agent start <NAME> --kind pi --pane <ID>`, then `herdr agent prompt <TARGET>
-<TEXT> --wait`) before each Herdr-launched wave rather than guessing.
+## 5. 证据用语（沿用）
 
-The underlying runtime remains that Pi CLI, which Herdr drives.
-
-**Provider/model (resolved — do not guess a different pair):** this
-project's Pi workers run under `--provider deepseek --model
-deepseek-v4-flash`, also recorded as `defaultProvider`/`defaultModel` in
-`~/.pi/agent/settings.json` and verified `ready` via `pi auth check
---provider deepseek --model deepseek-v4-flash --no-refresh`. Phase 6 Wave 1
-ran under exactly this pair (224 s / 368 s wall, exit 0/0). This value
-affects cost/billing and which model reasons about frozen specs, so it must
-not be changed silently. Readiness can always be re-checked without
-printing a secret via `pi auth check --provider <name> --model <pattern>
---no-refresh` (omit `--credentials`); `--no-refresh` avoids the
-OAuth-refresh network call `pi auth check` otherwise performs by default.
-
-## 3. Pi task instructions
-
-The authoritative source of worker instructions is always the frozen
-`worker_tasks/phaseN/phaseN-plan.md` (phase-wide architecture/DAG/policies)
-plus the task's own `worker_tasks/phaseN/task-pNX-<slug>.md` (that task's
-frozen spec). Planning Claude does not maintain a separate, long, duplicate
-worker prompt. Once Pi can be launched (§2), each Pi worker receives:
-
-- the frozen phase plan, by reference (`@worker_tasks/phaseN/phaseN-plan.md`);
-- the frozen task spec, by reference (`@worker_tasks/phaseN/task-pNX-<slug>.md`);
-- a short execution instruction, e.g.: *"Execute P<N>-<X> only. Follow the
-  attached frozen plan/task spec exactly. Stop only when complete or
-  blocked. Report tests, evidence, and the exact completion commit SHA."*
-
-## 4. Authorized wave execution
-
-Once a wave is frozen and explicitly authorized by the user, Planning Claude
-should, without further prompting for each routine step:
-
-1. verify the authoritative master/base SHA;
-2. verify a clean repository state;
-3. verify the task DAG and file ownership for the wave (no two tasks in the
-   same wave own the same production or test file);
-4. create isolated task branches/worktrees (see §6);
-5. launch the required Pi workers (see §2 for the current limitation);
-6. run independent tasks in parallel where dependencies and file ownership
-   permit;
-7. collect completion/blocker reports;
-8. record the exact worker commit SHA for each task;
-9. independently review each exact commit (never the worker's own summary
-   alone — re-derive/re-run/re-verify from the raw evidence, per §7);
-10. reject or return a defective task to the appropriate worker rather than
-    patching it in review;
-11. merge only independently reviewed exact SHAs;
-12. follow the frozen merge/dependency ordering;
-13. run barrier regression/certification checks (full suite + any
-    phase-specific certification tests);
-14. remove completed task worktrees;
-15. delete fully merged local task branches using safe deletion only (see
-    §6);
-16. STOP at the next barrier (see §5) and report.
-
-The user should not need to manually create worktrees/branches, write Pi
-prompts, launch ordinary Pi workers, relay routine completion messages, or
-perform routine cleanup — Planning Claude does all of that once a wave is
-authorized, subject to §2's current limitation and §4's hard-stop list
-below.
-
-## 5. Hard stop conditions
-
-Automatic execution must stop and report — never route around, patch over,
-or silently absorb — any of the following:
-
-- methodology ambiguity;
-- a specification/configuration defect (vs. an implementation defect —
-  named as such, per the GATE-A-2 precedent);
-- unexpected data semantics;
-- empirical evidence that contradicts a frozen assumption;
-- a vendor entitlement/access blocker that changes the frozen design (per
-  the GATE-A-1 precedent);
-- required evidence is unavailable;
-- a worker needs files outside its frozen ownership;
-- a dependency mismatch;
-- an authoritative base-SHA mismatch or unexpected master movement;
-- a merge conflict;
-- any secret/credential risk;
-- an unexplained regression failure;
-- a required certification boundary would need to be upgraded to proceed;
-- a task requires changing a sealed phase;
-- Pi automatic launch is unavailable (§2);
-- the available evidence is insufficient to distinguish PASS from NOT
-  CERTIFIED.
-
-Never route around a blocker merely to obtain a PASS. Never silently weaken
-a test, a methodology rule, an evidence requirement, or a certification
-boundary to make a barrier pass.
-
-## 6. Barrier rule
-
-Planning Claude has autonomy **within** an explicitly authorized frozen
-wave (§4's 16 steps). It must **stop before crossing**:
-
-- a methodology/specification freeze;
-- an empirical pilot barrier;
-- an independent certification barrier;
-- a phase-completion/tag barrier;
-- the transition into the next phase.
-
-Worker success does not, by itself, authorize crossing one of these
-barriers. The word "continue," unless clearly scoped by the user to mean
-exactly that barrier, does not authorize silently crossing a
-methodology/certification/phase barrier.
-
-## 7. Git / worktree rules
-
-- Every implementation task uses an isolated branch/worktree unless a
-  frozen plan explicitly states otherwise. Workers never implement directly
-  on `master`.
-- Before launch, record: the authoritative base SHA, the task branch name,
-  the worktree path, the task's owned files, and its dependencies.
-- Only independently reviewed exact commit SHAs may be merged — never an
-  unreviewed worker `HEAD`.
-- Never: force-delete a task branch (`git branch -D`), rewrite/amend/squash
-  a reviewed commit, merge an unreviewed worker HEAD, or push a
-  phase-completion tag before explicit certification authorization.
-- If a normal `git branch -d` refuses deletion (not fully merged), **stop
-  and inspect** — never fall back to `-D` automatically.
-
-## 8. Research evidence rules
-
-A green test suite does not, by itself, certify empirical truth. Never
-conflate:
-
-- **IMPLEMENTED** with **CERTIFIED**;
-- **FIXTURE-REPLAYED** with **LIVE-RECORDED**;
-- **PROXY-OBSERVED** with **OFFICIAL-VENDOR-CERTIFIED**;
-- **MECHANICALLY AVAILABLE** with **EMPIRICALLY COVERED**;
-- **REVIEWER JUDGMENT** with **MECHANICAL PROOF**;
-- **NO COUNTEREXAMPLE FOUND** with **POSITIVE CERTIFICATION**;
-- **ECONOMIC-DEFINITION REPLICATION** (the same real-world quantity a
-  published methodology specifies, independently sourced from its own
-  origin — e.g. a central bank's own published rate history) with
-  **EXACT-SOURCE REPLICATION** (the literal database/vendor feed — e.g. a
-  specific commercial data vendor — that a published study actually pulled
-  from). Reproducing a paper's *economic definition* from an independent,
-  authoritative source is not the same claim as reproducing its *exact
-  data lineage*, and a report must say which one it is doing.
-
-Preserve explicit evidence categories and PASS / FAIL / NOT CERTIFIED
-dispositions exactly as recorded. An existing NOT CERTIFIED boundary
-(vintage coverage completeness, identifier continuity, proxy determinism,
-proxy-for-production sufficiency, CH3 vintage-join certification, etc.)
-remains NOT CERTIFIED until independently resolved by evidence specifically
-designed to resolve it — never by the passage of time, a clean unrelated
-test run, or a reviewer's convenience.
-
-## 9. Where the phase-specific detail lives
-
-This file states the durable, cross-phase process. The substantive,
-frozen, phase-specific architecture/DAG/policy content lives in
-`worker_tasks/phaseN/phaseN-plan.md` and its `task-pNX-*.md` files, and the
-certification dispositions live in `docs/phaseN_*_certification.md`. Do not
-duplicate that content here, and do not let this file go stale relative to
-what a phase's own frozen plan says — if the two conflict, the phase's own
-frozen plan is authoritative for that phase, and the conflict itself is
-worth flagging.
+IMPLEMENTED ≠ CERTIFIED；FIXTURE-REPLAYED ≠ LIVE-RECORDED；NO COUNTEREXAMPLE FOUND ≠ POSITIVE CERTIFICATION。
+历史文档里的 PASS / FAIL / NOT CERTIFIED 原样保留，不因时间流逝或无关测试通过而改变。
