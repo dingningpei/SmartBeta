@@ -7,8 +7,8 @@ statistics formations ``>= cut`` (legacy ``ranking.window_series`` rule).
 Statistics (all on the net long-short B series, monthly grid):
 * training: mean, Newey-West t (6 lags), EWC t (needs >= 24 periods);
 * test: mean, positive share, EWC t when >= 24 periods.
-Scenarios: T0, TS, TD; for event specs the TD/T0/TS series are computed
-under K0 and K1 and the rank statistic takes the minimum (legacy rule).
+Scenarios: T0, TS, TD, TDD (explore-tier headline, D7/D8); for event specs the
+series are computed under K0 and K1 and the rank statistic takes the minimum.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from smart_beta.expr import evaluate, parse
 from smart_beta.expr.inputs import inputs_for
 from smart_beta.panel.panel import Panel
 
-SCENARIOS = ("T0", "TS", "TD")
+SCENARIOS = ("T0", "TS", "TD", "TDD")
 
 
 def spec_hash(spec: Mapping[str, Any]) -> str:
@@ -128,7 +128,7 @@ def run_origin(
     panel: Panel,
     cut: date,
     *,
-    rank_scenario: str = "TD",
+    rank_scenario: str = "TDD",
 ) -> WalkforwardRun:
     """Training/test split at ``cut`` and the m=1 selection by the training EWC t.
 

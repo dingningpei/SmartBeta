@@ -26,7 +26,7 @@ docs/                  全部文档：历史认证、campaign 结果、planning/
 |---|---|---|
 | 目的 | 快、可改、看全景 | 一次预注册的读数，不可自欺 |
 | 数据 | Panel，物理上只含开发期（≤ 2023-06-30 的 IS 行用于搜索；OOS/SEALED 行只在 S6 读） | reserve（2023-07-03 起）由 legacy 的密封 reserve_sealed/ 持有 |
-| 统计量 | B（点估计）、IC、EWC t、自举空分布 | legacy 的 L 下界作为附加披露 |
+| 统计量 | B（点估计）、IC、EWC t、自举空分布；终止情景 **TDD** 为主，TD/TS 作敏感性（D7） | legacy 的 L 下界作为附加披露 |
 | 代码 | 自由重构，容差等价测试 | 预注册文档哈希 + 一次运行 |
 | 用户授权点 | 不需要 | 读干净数据（OOS/SEALED/reserve）、写 K-PIT、开新 campaign |
 

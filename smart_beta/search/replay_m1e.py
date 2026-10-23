@@ -53,7 +53,7 @@ def _legacy_report_run(legacy_out: Path, arm: str, origin: str) -> dict[str, Any
     return None
 
 
-def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict[str, Any]:
+def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log, rank_scenario: str = "TDD") -> dict[str, Any]:
     arm, origin = run_dir.name.rsplit("_", 1)
     cut = ORIGINS[origin]
     pool = load_executor_pool(run_dir / "executor_state.json")
@@ -63,8 +63,9 @@ def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict
     t0 = time.time()
     results = evaluate_candidates([p.factor_spec for p in evaluated], panel, fold=fold, cache=cache, log=log)
     t_eval = time.time() - t0
-    wf = run_origin(results, panel, cut)
+    wf = run_origin(results, panel, cut, rank_scenario=rank_scenario)
     by_hash = {c["spec_hash"]: c for c in wf.candidates}
+    RS = rank_scenario
 
     # 3. equivalence of training B-T0 / B-TS metrics
     eq_rows = []
@@ -105,7 +106,7 @@ def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict
     for rank, h in enumerate(wf.ranking[:5], 1):
         c = by_hash[h]
         top5.append({"rank": rank, "spec_id": c["spec_id"], "proposal_id": hash_to_pid.get(h), "rank_stat_btd_ewc": c["rank_stat"],
-                     "test_TD": c["test"]["TD"], "training_TD": c["training"]["TD"]})
+                     "test_TD": c["test"][RS], "training_TD": c["training"][RS], "test_T0": c["test"]["T0"], "test_TD_legacy": c["test"]["TD"]})
     legacy_pick = None
     if legacy_sel:
         lp = legacy_sel["selection"]["proposal_id"]
@@ -115,7 +116,7 @@ def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict
                        "spec_id": lc["spec_id"] if lc else None,
                        "new_rank_stat_btd": lc["rank_stat"] if lc else None,
                        "new_rank": (wf.ranking.index(lh) + 1) if lh in wf.ranking else None,
-                       "test_TD_new": lc["test"]["TD"] if lc else None}
+                       "test_TD_new": lc["test"][RS] if lc else None}
     # rank correlation legacy L-TD stat vs new B-TD stat over the common VALID set
     spearman = None
     if legacy_run and legacy_sel:
@@ -125,7 +126,7 @@ def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict
         for item in legacy_sel.get("training_ranks_1_5", []):
             legacy_ranks[item["proposal_id"]] = item["rank_stat"]
     return {
-        "run": run_dir.name, "arm": arm, "origin": origin, "cut": str(cut),
+        "run": run_dir.name, "arm": arm, "origin": origin, "cut": str(cut), "rank_scenario": RS,
         "pool_counts": counts, "n_evaluated_specs": len(evaluated), "n_unique_specs": len({r.spec_hash for r in results}),
         "eval_seconds": round(t_eval, 1), "n_train": wf.n_train, "n_test": wf.n_test,
         "equivalence": {"n_compared": n_cmp, "worst_abs_diff_mean": worst_mean, "worst_abs_diff_t": worst_t, "rows": eq_rows},
@@ -141,7 +142,7 @@ def replay_run(run_dir: Path, panel, legacy_out: Path, cache: dict, log) -> dict
 def render_markdown(reports: list[dict[str, Any]]) -> str:
     lines = ["# M1-e offline replay on the explore engine", ""]
     for r in reports:
-        lines += [f"## {r['run']} (cut {r['cut']}; train {r['n_train']} / test {r['n_test']} formations)", ""]
+        lines += [f"## {r['run']} (cut {r['cut']}; train {r['n_train']} / test {r['n_test']} formations; rank/test scenario {r.get('rank_scenario', 'TD')})", ""]
         lines += [f"- pool: {r['pool_counts']}", f"- legacy counts: {r['legacy_counts']}",
                   f"- evaluated {r['n_evaluated_specs']} specs ({r['n_unique_specs']} unique) in {r['eval_seconds']} s",
                   f"- equivalence of training B-T0/B-TS mean and HAC t vs persisted metrics: {r['equivalence']['n_compared']} values, "
@@ -150,13 +151,16 @@ def render_markdown(reports: list[dict[str, Any]]) -> str:
         lp = r["legacy_pick_ltd"]
         if lp:
             t = lp["test_TD_new"] or {}
-            lines += [f"- legacy pick (L-TD rank stat {lp['legacy_rank_stat_ltd']:.3f}): `{lp['spec_id']}` -> new B-TD rank stat "
+            lines += [f"- legacy pick (L-TD rank stat {lp['legacy_rank_stat_ltd']:.3f}): `{lp['spec_id']}` -> new B-{r.get('rank_scenario', 'TD')} rank stat "
                       f"{(lp['new_rank_stat_btd'] if lp['new_rank_stat_btd'] is not None else float('nan')):.3f}, new rank {lp['new_rank']}; "
                       f"test TD: mean {t.get('mean', float('nan'))*100:.3f}%/period, EWC t {t.get('ewc_t', float('nan')):.2f}, n {t.get('n')}", ""]
-        lines += ["| rank | spec | training B-TD EWC t | test TD mean %/period | test TD EWC t | test positive share |", "|---|---|---|---|---|---|"]
+        rs = r.get("rank_scenario", "TD")
+        lines += [f"| rank | spec | training B-{rs} EWC t | test {rs} mean %/period | test {rs} EWC t | test positive share | test T0 mean | test TD(legacy) mean |", "|---|---|---|---|---|---|---|---|"]
         for c in r["top5_btd"]:
             t = c["test_TD"]
-            lines.append(f"| {c['rank']} | `{c['spec_id']}` | {c['rank_stat_btd_ewc']:.3f} | {t['mean']*100:.3f} | {t['ewc_t']:.2f} | {t['positive_share']:.2f} |")
+            t0 = c.get("test_T0", {}).get("mean", float("nan"))
+            tl = c.get("test_TD_legacy", {}).get("mean", float("nan"))
+            lines.append(f"| {c['rank']} | `{c['spec_id']}` | {c['rank_stat_btd_ewc']:.3f} | {t['mean']*100:.3f} | {t['ewc_t']:.2f} | {t['positive_share']:.2f} | {t0*100:.3f} | {tl*100:.3f} |")
         lines.append("")
     return "\n".join(lines)
 
@@ -168,6 +172,7 @@ def main(argv=None) -> int:
     ap.add_argument("--panel", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--runs", nargs="*", default=list(RUNS))
+    ap.add_argument("--rank-scenario", default="TDD", choices=("T0", "TD", "TDD"))
     a = ap.parse_args(argv)
     panel = load_panel(a.panel)
     out = Path(a.out)
@@ -181,7 +186,7 @@ def main(argv=None) -> int:
 
     for name in a.runs:
         log(f"replaying {name}")
-        rep = replay_run(Path(a.run_root) / name, panel, Path(a.legacy_out), cache, log)
+        rep = replay_run(Path(a.run_root) / name, panel, Path(a.legacy_out), cache, log, rank_scenario=a.rank_scenario)
         reports.append(rep)
         log(f"{name}: equivalence worst |Δmean| {rep['equivalence']['worst_abs_diff_mean']:.2e}, |Δt| {rep['equivalence']['worst_abs_diff_t']:.2e}; "
             f"VALID {rep['valid_candidates']}; pick {rep['selected_btd']['spec_id'] if rep['selected_btd'] else None}")

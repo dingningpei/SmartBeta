@@ -73,7 +73,7 @@ def _origins(F: int, train: int, test: int, step: int) -> list[int]:
 def run_procedures(
     atlas_dir: Path | str,
     *,
-    series: str = "td",                # "td" | "t0" | "tdd": which stored weekly long-short series to rank/score on
+    series: str = "tdd",               # "td" | "t0" | "tdd": which stored weekly long-short series to rank/score on
     pool: str = "unlagged",            # "unlagged" | "all" | "families"
     train: int = 104,
     test: int = 52,
@@ -176,7 +176,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--atlas", required=True)
     ap.add_argument("--pool", default="unlagged", choices=("unlagged", "all", "families"))
-    ap.add_argument("--series", default="td", choices=("td", "t0", "tdd"))
+    ap.add_argument("--series", default="tdd", choices=("td", "t0", "tdd"))
     ap.add_argument("--train", type=int, default=104)
     ap.add_argument("--test", type=int, default=52)
     ap.add_argument("--step", type=int, default=6)
