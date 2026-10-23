@@ -41,6 +41,7 @@ class Panel:
     last_session: np.ndarray   # int32 per key; == T means "continues beyond the panel"
 
     _cache: dict[str, np.ndarray] | None = None
+    _distress_terminal: np.ndarray | None = None
 
     # ---- axes -------------------------------------------------------------
     @property

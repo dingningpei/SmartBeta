@@ -58,12 +58,16 @@ def _block_bootstrap_index(F: int, block: int, rng: np.random.Generator) -> np.n
 def run_null(atlas_dir: Path | str, *, n_boot: int = 1000, block: int = 13, seed: int = 0, log=print) -> dict:
     out = Path(atlas_dir)
     ic = np.load(out / "series" / "ic_weekly.npy").astype(np.float64)
-    ls = np.load(out / "series" / "ls_td_weekly.npy").astype(np.float64)
+    series = {"ic": ic}
+    for sc in ("td", "t0", "tdd"):
+        pth = out / "series" / f"ls_{sc}_weekly.npy"
+        if pth.is_file():
+            series["ls" if sc == "td" else f"ls_{sc}"] = np.load(pth).astype(np.float64)
     S, F = ic.shape
     rng = np.random.default_rng(seed)
     t0 = time.time()
-    obs = {"ic": _nw_t_rows(ic), "ls": _nw_t_rows(ls)}
-    dem = {k: (v - np.nanmean(v, axis=1, keepdims=True)) for k, v in (("ic", ic), ("ls", ls))}
+    obs = {k: _nw_t_rows(v) for k, v in series.items()}
+    dem = {k: (v - np.nanmean(v, axis=1, keepdims=True)) for k, v in series.items()}
     stats = {k: {"max": [], "q99": [], "q95": []} for k in dem}
     for b in range(n_boot):
         idx = _block_bootstrap_index(F, block, rng)

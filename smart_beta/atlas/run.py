@@ -150,6 +150,7 @@ def run_atlas(
     rows: list[dict[str, Any]] = []
     series_ls: list[np.ndarray] = []
     series_ic: list[np.ndarray] = []
+    series_wk: dict[tuple[str, int], list[np.ndarray]] = {}
     rank_rows: list[np.ndarray] = []      # (F_w, K) int16 ranks among universe members, 0 = not ranked
     from scipy.stats import rankdata
     t0 = time.time()
@@ -172,6 +173,15 @@ def run_atlas(
         # long-short on the monthly and weekly grids
         res = {sc: long_short(fac, panel, scenario=sc, fold=fold, freq="m") for sc in ("T0", "TS", "TD")}
         rw = long_short(fac, panel, scenario="TD", fold=fold, freq="w")
+        # Terminal scenarios are not sign-symmetric, so every weekly series is stored in both
+        # orientations (S4 flips by using the true negated backtest, never -series).
+        wk = {("td", +1): rw}
+        for sc in ("TD", "T0", "TDD"):
+            for sgn in (+1, -1):
+                if (sc.lower(), sgn) in wk:
+                    continue
+                wk[(sc.lower(), sgn)] = long_short(fac if sgn > 0 else -fac, panel, scenario=sc, fold=fold, freq="w")
+        rw_neg, rw_t0 = wk[("td", -1)], wk[("t0", +1)]
         td = res["TD"]
         net_fin = td.net[np.isfinite(td.net)]
         m_mean, m_t, _ = mean_nw_t(net_fin) if net_fin.size >= 2 else (np.nan, np.nan, 0)
@@ -191,10 +201,14 @@ def run_atlas(
             "ls_td_m_pos": float((net_fin > 0).mean()) if net_fin.size else np.nan, "ls_td_m_n": int(net_fin.size),
             "ls_td_w_mean": w_mean, "ls_td_w_t": w_t, "ls_td_w_ewc": (e_w.t if e_w and e_w.failure is None else np.nan), "ls_td_w_n": int(w_fin.size),
             "ls_t0_m_mean": float(np.nanmean(res["T0"].net)), "ls_ts_m_mean": float(np.nanmean(res["TS"].net)),
+            "ls_td_w_neg_mean": float(np.nanmean(rw_neg.net)), "ls_t0_w_mean": float(np.nanmean(rw_t0.net)),
+            "ls_tdd_w_mean": float(np.nanmean(wk[("tdd", 1)].net)), "ls_tdd_w_neg_mean": float(np.nanmean(wk[("tdd", -1)].net)),
             "turnover": turn, "gross_mean": float(g_fin.mean()) if g_fin.size else np.nan,
             "breakeven_bps": float(g_fin.mean() / turn * 1e4) if g_fin.size and turn and turn > 0 else np.nan,
         })
         series_ls.append(rw.net.astype(np.float32))
+        for key, r_ in wk.items():
+            series_wk.setdefault(key, []).append(r_.net.astype(np.float32))
         series_ic.append(ic.astype(np.float32))
         fw = fac[f_w].copy()
         fw[~u_w] = np.nan
@@ -213,6 +227,9 @@ def run_atlas(
     table.to_parquet(out / "atlas.parquet", index=False)
     np.save(out / "series" / "ls_td_weekly.npy", np.vstack(series_ls) if series_ls else np.zeros((0, len(f_w)), np.float32))
     np.save(out / "series" / "ic_weekly.npy", np.vstack(series_ic) if series_ic else np.zeros((0, len(f_w)), np.float32))
+    for (sc, sgn), lst in series_wk.items():
+        name = f"ls_{sc}_weekly{'' if sgn > 0 else '_neg'}.npy"
+        np.save(out / "series" / name, np.vstack(lst) if lst else np.zeros((0, len(f_w)), np.float32))
     np.save(out / "series" / "formations_w.npy", f_w)
     np.save(out / "series" / "member_ranks_w.npy", np.stack(rank_rows) if rank_rows else np.zeros((0, len(f_w), panel.K), np.int16))
     np.save(out / "series" / "fwd_td_w.npy", fwd_w.astype(np.float32))

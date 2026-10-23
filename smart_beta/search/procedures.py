@@ -73,6 +73,7 @@ def _origins(F: int, train: int, test: int, step: int) -> list[int]:
 def run_procedures(
     atlas_dir: Path | str,
     *,
+    series: str = "td",                # "td" | "t0" | "tdd": which stored weekly long-short series to rank/score on
     pool: str = "unlagged",            # "unlagged" | "all" | "families"
     train: int = 104,
     test: int = 52,
@@ -88,7 +89,12 @@ def run_procedures(
     t = pd.read_parquet(out / "atlas.parquet")
     if "error" in t:
         t = t[t["error"].isna()]
-    ls = np.load(out / "series" / "ls_td_weekly.npy").astype(np.float64)
+    ls = np.load(out / "series" / f"ls_{series}_weekly.npy").astype(np.float64)
+    neg_path = out / "series" / f"ls_{series}_weekly_neg.npy"
+    if not neg_path.is_file():
+        raise FileNotFoundError(f"{neg_path} missing: the atlas must store the negated-orientation series "
+                                "(terminal scenarios are not sign-symmetric; flipping a series is wrong)")
+    ls_neg = np.load(neg_path).astype(np.float64)
     ic = np.load(out / "series" / "ic_weekly.npy").astype(np.float64)
     keep = (t["coverage"] >= min_coverage).to_numpy().copy()
     if pool == "unlagged":
@@ -97,7 +103,7 @@ def run_procedures(
         fam = pd.read_parquet(out / "families.parquet")
         keep &= t["spec_id"].isin(set(fam["representative"])).to_numpy()
     t = t[keep].reset_index(drop=True)
-    ls, ic = ls[keep], ic[keep]
+    ls, ls_neg, ic = ls[keep], ls_neg[keep], ic[keep]
     S, F = ls.shape
     origins = _origins(F, train, test, step)
     results: list[ProcedureResult] = []
@@ -114,7 +120,8 @@ def run_procedures(
                     continue
                 sign = np.sign(stat)
                 sign[sign == 0] = 1.0
-                test_ls = ls[:, o:o + test] * sign[:, None]          # sign-aware test series
+                # sign-aware test series: the *true* negated-orientation backtest, not -series
+                test_ls = np.where(sign[:, None] > 0, ls[:, o:o + test], ls_neg[:, o:o + test])
                 test_mean = np.nanmean(test_ls, axis=1)
                 order = np.argsort(-np.abs(np.where(ok, stat, -np.inf)))
                 top = order[:k]
@@ -145,7 +152,7 @@ def run_procedures(
             rows.append(summ)
             results.append(ProcedureResult(rule, k, po, summ))
     table = pd.DataFrame(rows)
-    table.attrs["config"] = {"pool": pool, "n_pool": int(S), "F": int(F), "train": train, "test": test, "step": step, "embargo": embargo, "origins": origins}
+    table.attrs["config"] = {"series": series, "pool": pool, "n_pool": int(S), "F": int(F), "train": train, "test": test, "step": step, "embargo": embargo, "origins": origins}
     return table, results
 
 
@@ -154,7 +161,7 @@ def render_markdown(table: pd.DataFrame, title: str = "S4 procedures") -> str:
 
     cfg = table.attrs.get("config", {})
     lines = [f"# {title}", "",
-             f"- pool: {cfg.get('pool')} ({cfg.get('n_pool')} candidates); weekly grid F={cfg.get('F')}; train {cfg.get('train')} / test {cfg.get('test')} formations; "
+             f"- series: {cfg.get('series')}; pool: {cfg.get('pool')} ({cfg.get('n_pool')} candidates); weekly grid F={cfg.get('F')}; train {cfg.get('train')} / test {cfg.get('test')} formations; "
              f"{len(cfg.get('origins', []))} origins (step {cfg.get('step')}; embargo {cfg.get('embargo')} formations before each origin; overlapping test windows: the t over origins is descriptive)", "",
              "- `spearman`: rank correlation across the pool between |training statistic| and the sign-adjusted test mean; "
              "`topk_mean_weekly`: mean weekly net long-short of the EW top-k portfolio in the test window; `spread`: top-k minus bottom-k test mean.", ""]
@@ -169,19 +176,21 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--atlas", required=True)
     ap.add_argument("--pool", default="unlagged", choices=("unlagged", "all", "families"))
+    ap.add_argument("--series", default="td", choices=("td", "t0", "tdd"))
     ap.add_argument("--train", type=int, default=104)
     ap.add_argument("--test", type=int, default=52)
     ap.add_argument("--step", type=int, default=6)
     ap.add_argument("--embargo", type=int, default=4)
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
-    table, results = run_procedures(a.atlas, pool=a.pool, train=a.train, test=a.test, step=a.step, embargo=a.embargo)
+    table, results = run_procedures(a.atlas, series=a.series, pool=a.pool, train=a.train, test=a.test, step=a.step, embargo=a.embargo)
     out = Path(a.out) if a.out else Path(a.atlas)
     out.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(out / f"s4_procedures_{a.pool}.parquet", index=False)
-    (out / f"s4_procedures_{a.pool}.md").write_text(render_markdown(table, f"S4 procedures ({a.pool} pool)"))
-    pd.concat([r.per_origin.assign(rule=r.rule, k=r.k) for r in results]).to_parquet(out / f"s4_origins_{a.pool}.parquet", index=False)
-    print(render_markdown(table, f"S4 procedures ({a.pool} pool)"))
+    tag = f"{a.series}_{a.pool}"
+    table.to_parquet(out / f"s4_procedures_{tag}.parquet", index=False)
+    (out / f"s4_procedures_{tag}.md").write_text(render_markdown(table, f"S4 procedures ({a.series} series, {a.pool} pool)"))
+    pd.concat([r.per_origin.assign(rule=r.rule, k=r.k) for r in results]).to_parquet(out / f"s4_origins_{tag}.parquet", index=False)
+    print(render_markdown(table, f"S4 procedures ({a.series} series, {a.pool} pool)"))
     return 0
 
 

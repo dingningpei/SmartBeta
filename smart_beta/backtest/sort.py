@@ -8,8 +8,17 @@ import numpy as np
 
 from smart_beta.panel.panel import Panel
 
-SCENARIOS = ("T0", "TS", "TD")
+SCENARIOS = ("T0", "TS", "TD", "TDD")
 TD_D = -0.55
+#: TDD: the TD haircut applied only to *distress-like* terminations, i.e. names whose
+#: observed return over their final 20 sessions is below this threshold.  In a top-1000
+#: liquidity universe almost every termination is an acquisition / going-private /
+#: exchange move whose proceeds equal the last close (observed: 1% distress-like,
+#: median final-month return +0.3%), so applying -55% to every terminal is not
+#: conservative but a factor-dependent bias (it punishes volume-spike and low-vol
+#: factors, where deal targets concentrate).  See DECISIONS.md D7.
+DISTRESS_RETURN = -0.30
+DISTRESS_WINDOW = 20
 
 
 class BacktestError(ValueError):
@@ -47,6 +56,27 @@ def assign_groups(values: np.ndarray, n_groups: int) -> np.ndarray:
     ranks[order] = np.arange(1, n + 1)
     bucket = (ranks - 1) * n_groups // n + 1
     return np.minimum(bucket, n_groups).astype(np.int8)
+
+
+def distress_terminal(panel: Panel) -> np.ndarray:
+    """(K,) bool: the key ends inside the panel and its final-20-session return < DISTRESS_RETURN."""
+    cached = getattr(panel, "_distress_terminal", None)
+    if cached is not None:
+        return cached
+    realized = np.asarray(panel.realized("ret"))
+    T = realized.shape[0]
+    ls = panel.last_session
+    out = np.zeros(panel.K, dtype=bool)
+    for j in np.nonzero(ls < T)[0]:
+        e = int(ls[j])
+        if e < DISTRESS_WINDOW:
+            continue
+        w = realized[e - DISTRESS_WINDOW: e + 1, j]
+        w = w[np.isfinite(w)]
+        if w.size:
+            out[j] = (np.prod(1.0 + w) - 1.0) < DISTRESS_RETURN
+    panel._distress_terminal = out  # type: ignore[attr-defined]
+    return out
 
 
 def long_short(
@@ -88,6 +118,7 @@ def long_short(
         end_row = T
     realized = panel.realized("ret")
     ls = panel.last_session.astype(np.int64)
+    distress = distress_terminal(panel) if scenario == "TDD" else None
     cost_rate = cost_bps / 10000.0
     F = len(f_rows)
     G = n_groups
@@ -146,9 +177,10 @@ def long_short(
         R[endpoint >= end_row] = np.nan
         if scenario != "T0":
             tau_long, tau_short = (-1.0, 1.0) if scenario == "TS" else (d, -d)
+            affected = term if scenario != "TDD" else (term & distress[cols])
             tau = np.zeros(n)
-            tau[term & (grp == G)] = tau_long
-            tau[term & (grp == 1)] = tau_short
+            tau[affected & (grp == G)] = tau_long
+            tau[affected & (grp == 1)] = tau_short
             R = (1.0 + R) * (1.0 + tau) - 1.0
         # EW group means ignoring NaN
         ok = np.isfinite(R)
