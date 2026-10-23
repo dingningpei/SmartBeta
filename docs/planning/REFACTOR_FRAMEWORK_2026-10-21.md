@@ -222,6 +222,7 @@ confirm: 预注册的 Expr + 密封 fold → 同一套 backtest → 哈希 + 记
 | 第 4 周 S1 全景图 / S2 空分布 / S3 家族 | **完成**，提交 9e1dc7c | 1,020 个 spec 311 s；IC 层无 spec 超过自举空分布门槛；多空层 18 个成交额比率类为负 |
 | 第 4 周 legacy 搬迁 / CLAUDE.md / README | **完成**（提交见 D5） | `legacy/{smart_beta,tests,scripts,worker_tasks,pilot_*}`，`legacy/docs -> ../docs`；新包 `__path__` 桥接；legacy 在自己目录下 6,981 个测试可收集 |
 
+| S4–S6 | **完成**：S4/S5（D6–D9），TDD 主情景（D8），S6 预注册冻结（D11/D12），**T-B 读数 FAIL**（D13，t = −0.70，安慰剂第 32 百分位） | Reserve 仍 0 次打开 |
 与原路线的两处偏离：legacy 未在第 1 周物理搬迁（收益为零、风险不小，推到第 4 周）；LLM 生成执行器不再移植（定稿设计里 LLM 不生成表达式）。
 
 ## 7. 保留 / 丢弃清单
