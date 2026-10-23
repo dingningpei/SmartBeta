@@ -1,7 +1,8 @@
-# S6 预注册：T-B 一次性读数（草稿，未冻结）
+# S6 预注册：T-B 一次性读数（冻结 2026-10-23）
 
-- **状态：** 草稿，2026-10-23。冻结需要用户明确说"冻结"，冻结时在 `DECISIONS.md` 记录本文件、
-  `s6_pool_specs.json`、`s6_selection_is.json` 三个文件的 SHA-256 和代码提交号；读数需要用户另行授权。
+- **状态：** **冻结**，用户 2026-10-23："预注册文档冻结，记录哈希。读数待我另行授权。"
+  本文件、`s6_pool_specs.json`、`s6_selection_is.json` 的 SHA-256 记录在 `s6_frozen.json` 与 `DECISIONS.md` D11，
+  不写在本文件内（避免自引用哈希）。冻结后不改任何参数；要改就作废本预注册另写新的。读数需要用户另行授权。
 - **本文件写作时没有读取任何 2020-07-31 及以后 formation 的收益统计量。** Panel 物理上包含开发期全部行
   （到 2023-06-30），但探索层的每一次聚合都以 `fold=(IS 起, IS 止)` 过滤 formation；本文件的全部数字来自 IS。
 - **一次读数，不重选，不改参数。** 读完后无论结果如何，记录并封存。
@@ -73,10 +74,7 @@
 用 `s6_selection_is.json` 里的固定选择构造复合因子；只在 §3 定义的 T-B formation 上回测；写出带哈希的 JSON/Markdown 报告。
 脚本有 `--dry-run-is` 模式，在 IS 内一个伪 T-B 窗口上自测机制，不读 T-B。真实读数需要 `--authorized` 且用户在对话中明确授权。
 
-## 7. 冻结记录（冻结时填写）
+## 7. 冻结记录
 
-- 本文件 SHA-256：待填
-- `s6_pool_specs.json` SHA-256：待填
-- `s6_selection_is.json` SHA-256：待填
-- 代码提交：待填
-- Panel：`5c68002534ad93df`；atlas：`fine_2026-10-23`
+哈希与提交号在本文件之外：`docs/planning/s6_frozen.json`（读数脚本核对的对象）和 `DECISIONS.md` D11。
+Panel：`5c68002534ad93df`；atlas：`fine_2026-10-23`。

@@ -118,7 +118,9 @@ def main(argv=None) -> int:
         if not a.frozen:
             raise SystemExit("--authorized needs --frozen <json> with the hashes recorded in DECISIONS.md")
         frozen = json.loads(Path(a.frozen).read_text())
-        bad = {k: (hashes[k], frozen.get(k)) for k in ("prereg", "pool", "selection", "commit") if hashes[k] != frozen.get(k)}
+        # The three frozen files and the Panel must match byte for byte; the commit is recorded, not
+        # enforced (later unrelated commits must not make the read impossible).
+        bad = {k: (hashes[k], frozen.get(k)) for k in ("prereg", "pool", "selection", "panel") if hashes[k] != frozen.get(k)}
         if bad:
             raise SystemExit(f"frozen-hash mismatch, refusing to read T-B: {bad}")
         selection = json.loads(SELECTION.read_text())
