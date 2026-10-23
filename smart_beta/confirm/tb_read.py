@@ -46,6 +46,42 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+class FrozenMismatch(SystemExit):
+    pass
+
+
+def verify_frozen(frozen: dict, panel_dir: Path | str, root: Path = ROOT) -> dict:
+    """Byte-level check of everything the frozen read depends on; raises FrozenMismatch before any data is read.
+
+    * the three frozen documents (prereg, pool, selection);
+    * the Panel id (read from the panel's manifest.json only, no arrays);
+    * every new-core source file in ``frozen["code_manifest"]`` (D12): the read's semantics
+      (TDD threshold, winsorisation, buckets, rank-average rule, NW t) live in code, not in
+      the documents, so an unrecorded code edit would silently change the frozen read.
+    """
+    docs = {"prereg": PREREG, "pool": POOL, "selection": SELECTION}
+    bad: dict = {}
+    for k, path in docs.items():
+        got = sha256(path) if path.is_file() else None
+        if got != frozen.get(k):
+            bad[k] = (got, frozen.get(k))
+    man = json.loads((Path(panel_dir) / "manifest.json").read_text())
+    if man.get("panel_id") != frozen.get("panel"):
+        bad["panel"] = (man.get("panel_id"), frozen.get("panel"))
+    code = frozen.get("code_manifest")
+    if not code:
+        bad["code_manifest"] = ("missing", "required since D12")
+    else:
+        for rel, want in sorted(code.items()):
+            f = root / rel
+            got = sha256(f) if f.is_file() else None
+            if got != want:
+                bad[f"code:{rel}"] = (got, want)
+    if bad:
+        raise FrozenMismatch(f"frozen-hash mismatch, refusing to read T-B: {bad}")
+    return {"verified_docs": sorted(docs), "verified_code_files": len(code), "panel": man.get("panel_id")}
+
+
 def git_head() -> str:
     return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
 
@@ -100,6 +136,37 @@ def read_window(panel: Panel, selection: dict, rows: np.ndarray, fold_end_row: i
     return out
 
 
+def render_markdown(report: dict, content_sha256: str) -> str:
+    """The complete disclosure document of one read (prereg §4: verdict + every disclosure item)."""
+    res, hs = report["result"], report["hashes"]
+    sc = res["scenarios"]
+    lines = [f"# S6 T-B read — {report['mode']}", "",
+             f"- UTC {report['utc']}; report JSON content SHA-256 `{content_sha256}`",
+             f"- prereg `{hs['prereg'][:16]}…`, pool `{hs['pool'][:16]}…`, selection `{hs['selection'][:16]}…`, panel `{hs['panel']}`, commit `{hs['commit'][:10]}`",
+             f"- verification: {hs.get('verification')}",
+             f"- formations: {res['n_formations']} weekly, {res['first']} … {res['last']} (63-session holding, overlapping)"]
+    if res.get("note"):
+        lines.append(f"- **{res['note']}**")
+    lines += ["", f"## Verdict (TDD, prereg §4): **{res['verdict']}**", "",
+              f"TDD mean net per 63 sessions {sc['TDD']['mean_net_per_63d']*100:.3f}%, one-sided NW t (13 lags) {sc['TDD']['nw_t_13']:.2f}; "
+              "PASS needs mean > 0 and t ≥ 1.65; DIRECTION_ONLY mean > 0; FAIL mean ≤ 0.", "",
+              "## Disclosures (not part of the verdict)", "",
+              "| scenario | mean net / 63d | NW t | positive share | n | mean gross | turnover | break-even bps | groups 1..5 mean |",
+              "|---|---|---|---|---|---|---|---|---|"]
+    for name in ("TDD", "T0", "TD", "TS"):
+        r = sc[name]
+        g = " / ".join(f"{x*100:.2f}%" for x in r["group_means"])
+        lines.append(f"| {name} | {r['mean_net_per_63d']*100:.3f}% | {r['nw_t_13']:.2f} | {r['positive_share']:.2f} | {r['n']} | "
+                     f"{r['mean_gross']*100:.3f}% | {r['turnover']:.3f} | {r['breakeven_bps']:.0f} | {g} |")
+    pl = res.get("placebo")
+    if pl:
+        lines += ["", "## Placebo (random 3-spec draws from the frozen pool, random signs, same construction, TDD)", "",
+                  f"- draws {pl['n']}; placebo mean median {pl['mean_q50']*100:.3f}%, 95th pct {pl['mean_q95']*100:.3f}%; "
+                  f"real procedure at the {pl['real_percentile']*100:.0f}th percentile"]
+    lines += ["", "Read once; recorded and sealed whatever the outcome (prereg §1).", ""]
+    return "\n".join(lines)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--panel", required=True)
@@ -110,19 +177,19 @@ def main(argv=None) -> int:
     ap.add_argument("--frozen", default=None, help="JSON with the frozen sha256s {prereg, pool, selection, commit} (required with --authorized)")
     ap.add_argument("--placebo", type=int, default=200)
     a = ap.parse_args(argv)
-    panel = load_panel(a.panel)
-    out = Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    hashes = {"prereg": sha256(PREREG), "pool": sha256(POOL), "selection": sha256(SELECTION), "commit": git_head(), "panel": panel.manifest["panel_id"]}
+    verification = None
     if a.authorized:
         if not a.frozen:
             raise SystemExit("--authorized needs --frozen <json> with the hashes recorded in DECISIONS.md")
-        frozen = json.loads(Path(a.frozen).read_text())
-        # The three frozen files and the Panel must match byte for byte; the commit is recorded, not
-        # enforced (later unrelated commits must not make the read impossible).
-        bad = {k: (hashes[k], frozen.get(k)) for k in ("prereg", "pool", "selection", "panel") if hashes[k] != frozen.get(k)}
-        if bad:
-            raise SystemExit(f"frozen-hash mismatch, refusing to read T-B: {bad}")
+        # Documents, Panel id and code manifest must match byte for byte BEFORE any data is loaded.
+        # The commit is recorded, not enforced (unrelated later commits must not block the read).
+        verification = verify_frozen(json.loads(Path(a.frozen).read_text()), a.panel)
+    panel = load_panel(a.panel)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    hashes = {"prereg": sha256(PREREG), "pool": sha256(POOL), "selection": sha256(SELECTION), "commit": git_head(), "panel": panel.manifest["panel_id"],
+              "verification": verification}
+    if a.authorized:
         selection = json.loads(SELECTION.read_text())
         rows = window_rows(panel, IS_END, DEV_END)
         res = read_window(panel, selection, rows, panel.row_of(DEV_END) + 1, a.placebo)
@@ -137,6 +204,7 @@ def main(argv=None) -> int:
     report = {"mode": tag, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "hashes": hashes, "result": res}
     blob = json.dumps(report, indent=1, sort_keys=True)
     (out / f"s6_{tag.lower()}.json").write_text(blob)
+    (out / f"s6_{tag.lower()}.md").write_text(render_markdown(report, hashlib.sha256(blob.encode()).hexdigest()))
     print(json.dumps({"mode": tag, "verdict": res["verdict"], "TDD": res["scenarios"]["TDD"], "placebo": res.get("placebo"), "content_sha256": hashlib.sha256(blob.encode()).hexdigest()[:16]}, indent=1))
     return 0
 
