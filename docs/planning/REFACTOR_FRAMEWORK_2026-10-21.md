@@ -124,7 +124,7 @@ Claude 审核"是实际运行的模式。它的问题：
 ```
 smart_beta/
   panel/        # 数据层：从 data_store 的 parquet 构建 Panel（一次），缓存为 npz/mmap
-                #   fields: tri, ret, dv, open/high/low(调整后), eligible(mask), ret_T0/ret_TS/ret_TD(终止情景)
+                #   fields: tri, ret, dv, OHLC 派生, pq_mask, ea_*_K0/K1, eligible(mask), realized ret, last_session
                 #   PIT 规则在这里一次性落成 mask，之后所有人只读数组
   expr/         # 表达式：AST + 向量化求值（numpy 2D）；横截面算子扩到
                 #   rank/zscore/demean/neutralize(beta,dv)/residual/combine
@@ -211,6 +211,17 @@ confirm: 预注册的 Expr + 密封 fold → 同一套 backtest → 哈希 + 记
 信号组合）、holding period > 1 月、生成器枚举 vs LLM 对照。
 
 ---
+
+### 6.1 进度（2026-10-22 更新）
+
+| 周 | 状态 | 证据 |
+|---|---|---|
+| 第 1 周 Panel + 等价基线 | **完成**，提交 f11101c | 10 个等价测试；构建 56 s，加载 7 ms |
+| 第 2 周 expr + backtest | **完成**，提交 3a7d8a0 | 58 个非事件 C3 候选逐期序列等价到 5e-13 |
+| 第 3 周 事件层 / 统计量 / search / M1-e 重放 | **完成**（提交见 D3） | 99/99 C3 候选等价；M1-e 4 个 run 285 s 重放，训练窗 B 指标一致到 1e-15 |
+| 第 4 周 S1 全景图 / S2 空分布 / S3 家族 / legacy 搬迁 / CLAUDE.md | 进行中 | `smart_beta/atlas/` 已有模板枚举（粗网格 1,020 个 spec）、缓存求值、报告与置换空分布模块 |
+
+与原路线的两处偏离：legacy 未在第 1 周物理搬迁（收益为零、风险不小，推到第 4 周）；LLM 生成执行器不再移植（定稿设计里 LLM 不生成表达式）。
 
 ## 7. 保留 / 丢弃清单
 

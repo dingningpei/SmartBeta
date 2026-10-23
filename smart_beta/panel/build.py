@@ -26,9 +26,10 @@ import pandas as pd
 from smart_beta.panel.ohlc import read_ohlc
 from smart_beta.panel.sources import Sources, fingerprint, panel_id_from, resolve_sources
 
-BUILDER_VERSION = "panel-builder-0.3.0"
+BUILDER_VERSION = "panel-builder-0.4.0"
 EPOCH = date(1970, 1, 1)
 EA_EVENT_TYPE = "EA_8K202"
+LOOKBACK_SESSIONS = 504
 FIRST_RESEARCH_FORMATION = date(2016, 1, 29)
 DEVELOPMENT_END = date(2023, 6, 30)
 
@@ -222,35 +223,84 @@ def _build_universe(src: Sources, dates: np.ndarray, kidx: dict[str, int]) -> di
     return {"rank_m": rank, **masks, "formations_m": f_rows.astype(np.int32), "formations_w": f_w, "universe_of_w": univ_of_w}
 
 
-def _build_events(src: Sources, dates: np.ndarray, kidx: dict[str, int], ret_realized: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
-    ev = pd.read_parquet(src.edgar / "events.parquet", columns=["security_key", "event_type", "k_session"])
-    ev = ev[(ev["event_type"] == EA_EVENT_TYPE) & ev["k_session"].notna() & ev["security_key"].isin(kidx)]
-    T, K = ret_realized.shape
-    days_since = np.full((T, K), -1, dtype=np.int16)
-    ear_last = np.full((T, K), np.nan, dtype=np.float32)
-    kr = np.searchsorted(dates, _d2i(ev["k_session"]))
-    inb = (kr < T) & (dates[np.minimum(kr, T - 1)] == _d2i(ev["k_session"]))
-    ev = ev[inb]
-    kr = kr[inb]
-    n_used = 0
-    by_key: dict[int, list[int]] = {}
-    for key, r in zip(ev["security_key"].to_numpy(), kr):
-        by_key.setdefault(kidx[key], []).append(int(r))
-    for j, rows in by_key.items():
-        rows = sorted(set(rows))
-        n_used += len(rows)
-        # known-at row d uses information through d-1: event at k is known from row k+1.
-        for a, b in zip(rows, rows[1:] + [T]):
-            lo, hi = a + 1, min(b + 1, T)
-            if lo < hi:
-                days_since[lo:hi, j] = (np.arange(lo, hi) - 1 - a).astype(np.int16)
-            # EAR(k) = (1+r_k)(1+r_{k+1}) - 1 is known from row k+2 until the next event's EAR is known.
-            if a + 1 < T:
-                e = (1.0 + ret_realized[a, j]) * (1.0 + ret_realized[a + 1, j]) - 1.0
-                lo2, hi2 = a + 2, min(b + 2, T)
-                if lo2 < hi2:
-                    ear_last[lo2:hi2, j] = np.float32(e)
-    return days_since, ear_last, {"ea_events_used": n_used, "ea_keys": len(by_key)}
+def _build_events(src: Sources, dates: np.ndarray, kidx: dict[str, int], tri: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, int]]:
+    """P-Q v2.3 §2 event primitives, replicating ``pqv2_events.build_event_inputs``.
+
+    Per key and scenario (K0 = recorded k_session; K1 = next session for a B_e
+    event, i.e. one accepted in [15:45, 16:00) America/New_York on a trusted
+    session):
+    * ``days_since[row]`` = (row-1) - K for the latest event with K + 1 <= row-1
+      and K >= row-1-504 (so days >= 1), else NaN;
+    * ``ear[row]`` = TRI_dated(K+1) / TRI_dated(K-1) - 1 for that event, where
+      TRI_dated(d) is the (unmasked) tri input at the first row_date > d.
+    Only ``EA_8K202`` events with a k_session on the grid are usable.
+    """
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    eastern = ZoneInfo("America/New_York")
+    b_start, b_end = time(15, 45), time(16, 0)
+    T, K = tri.shape
+    ev = pd.read_parquet(src.edgar / "events.parquet", columns=["security_key", "event_type", "k_session", "acceptance_et"])
+    im = pd.read_parquet(src.edgar / "identity_map.parquet", columns=["security_key"])
+    ev = ev[(ev["event_type"] == EA_EVENT_TYPE) & ev["k_session"].notna() & ev["security_key"].isin(set(im["security_key"]) & set(kidx))]
+    k_days = _d2i(ev["k_session"])
+    kr = np.searchsorted(dates, k_days)
+    on_grid = (kr < T) & (dates[np.minimum(kr, T - 1)] == k_days)
+    grid_set = set(int(d) for d in dates)
+
+    def is_b_e(text) -> bool:
+        if text is None or (isinstance(text, float) and np.isnan(text)):
+            return False
+        t = str(text).strip()
+        if not t:
+            return False
+        try:
+            dt = datetime.fromisoformat(t[:-1] + "+00:00" if t.endswith("Z") else t)
+        except ValueError:
+            return False
+        dt = dt.replace(tzinfo=eastern) if dt.tzinfo is None else dt.astimezone(eastern)
+        if (dt.date() - EPOCH).days not in grid_set:
+            return False
+        return b_start <= dt.time() < b_end
+
+    out = {}
+    counts = {}
+    for scen in ("K0", "K1"):
+        days = np.full((T, K), np.nan, dtype=np.float32)
+        ears = np.full((T, K), np.nan, dtype=np.float32)
+        by_key: dict[int, set[int]] = {}
+        n_shift = 0
+        for key, r, ok, acc in zip(ev["security_key"].to_numpy(), kr, on_grid, ev["acceptance_et"].to_numpy()):
+            if not ok:
+                continue
+            pos = int(r)
+            if scen == "K1" and is_b_e(acc):
+                pos += 1
+                n_shift += 1
+                if pos >= T:
+                    continue
+            by_key.setdefault(kidx[key], set()).add(pos)
+        for j, poss in by_key.items():
+            ks = sorted(poss)
+            for a, b in zip(ks, ks[1:] + [T]):
+                # rows where this event is the latest observed: K+2 .. (next K)+1, and days <= 504
+                lo, hi = a + 2, min(b + 2, T, a + 2 + LOOKBACK_SESSIONS)
+                if lo >= hi:
+                    continue
+                days[lo:hi, j] = (np.arange(lo, hi) - 1 - a).astype(np.float32)
+                # TRI_dated(K-1) at row a (first row_date > session a-1), TRI_dated(K+1) at row a+2
+                if a - 1 >= 0 and a + 2 < T:
+                    low, high = tri[a, j], tri[a + 2, j]
+                    if np.isfinite(low) and np.isfinite(high) and low > 0.0:
+                        ears[lo:hi, j] = np.float32(high / low - 1.0)
+        out[f"ea_days_since_{scen}"] = days
+        out[f"ea_ear_{scen}"] = ears
+        counts[f"ea_events_{scen}"] = int(sum(len(v) for v in by_key.values()))
+        counts[f"ea_keys_{scen}"] = len(by_key)
+        if scen == "K1":
+            counts["ea_b_e_shifted"] = n_shift
+    return out, counts
 
 
 # --------------------------------------------------------------------------- main build
@@ -340,9 +390,8 @@ def build_panel(data_store: Path | str | None = None, out_root: Path | str | Non
     _log(f"quarantine overlay: {pq_counts}", t0)
     uni = _build_universe(src, dates, kidx)
     _log(f"universe: {len(uni['formations_m'])} monthly, {len(uni['formations_w'])} weekly formations", t0)
-    ea_days, ea_ear, ea_counts = _build_events(src, dates, kidx, realized)
-    inputs["ea_days_since"] = ea_days
-    inputs["ea_ear_last"] = ea_ear
+    ea_fields, ea_counts = _build_events(src, dates, kidx, inputs["tri"])
+    inputs.update(ea_fields)
     _log(f"events: {ea_counts}", t0)
 
     fp = fingerprint(src, raw_files)

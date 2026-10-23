@@ -38,9 +38,9 @@
 | `range` | float32 | `(high − low)/close` | 日内振幅 |
 | `clv` | float32 | `(close − low)/(high − low)`，`high == low` 时 NaN | 收盘位置 |
 | `gk_var` | float32 | Garman-Klass 单日方差项 `0.5·ln(h/l)² − (2ln2−1)·ln(c/o)²` | 区间波动率估计量的日项，rolling 后开方 |
-| `ea_days_since` | int16 | `edgar-*/events.parquet` 的 `k_session`（开发期，仅 `EA_8K202`） | 距最近一次已知财报公告的交易日数；无公告为 −1 |
+| `ea_days_since_K0`, `ea_days_since_K1` | float32 | `edgar-*/events.parquet`（开发期，仅 `EA_8K202`，k_session 在网格上） | 复刻 legacy `pqv2_events.build_event_inputs`：行 d 上 = (d−1) − K，要求 K+1 ≤ d−1 且 ≤ 504，否则 NaN；K1 把 B_e 事件（15:45–16:00 ET 接收）后移一个交易日 |
 | `pq_mask_tri`, `pq_mask_ret`, `pq_mask_dv` | bool | `quarantine/pq-*/input_states.parquet`，状态 1、2 | P-Q 隔离 overlay。legacy 在求值前把这些格子置 NaN（`_alias_frames`）；`expr.inputs.inputs_for(overlay=True)` 默认施加 |
-| `ea_ear_last` | float32 | 同上 + `realized/ret` | 最近一次已知公告的两日收益 `(1+r_k)(1+r_{k+1})−1`，从行 k+2 起前向携带到下一次公告的值可知为止 |
+| `ea_ear_K0`, `ea_ear_K1` | float32 | 同上 + 未掩码 `inputs/tri` | 最近一次已知公告的 `TRI_dated(K+1)/TRI_dated(K−1) − 1`，与 days 同一行集；`event_recent_ea_w<W>` = (days ≤ W)，days 为 NaN 处 NaN |
 
 OHLC 的质量规则：`open/high/low ≤ 0`、`high < low`、`high < max(open, close)`、`low > min(open, close)` 的行整行置 NaN 并计数；`qc/day_flags.parquet` 里标为非 VALID 的证券日同样置 NaN。OHLC 在契约里是 LIVE_RECORDED / NOT_CERTIFIED，Panel 原样继承这个标签，报告里披露。
 

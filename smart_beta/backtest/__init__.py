@@ -8,6 +8,6 @@ unit turnover, and terminal scenarios T0 / TS / TD applied by economic leg.
 """
 
 from smart_beta.backtest.sort import LongShortResult, long_short
-from smart_beta.backtest.stats import mean_nw_t
+from smart_beta.backtest.stats import EwcResult, ewc_t, ic_series, mean_nw_t
 
-__all__ = ["LongShortResult", "long_short", "mean_nw_t"]
+__all__ = ["LongShortResult", "long_short", "mean_nw_t", "ewc_t", "EwcResult", "ic_series"]

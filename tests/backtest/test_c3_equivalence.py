@@ -4,9 +4,8 @@ For every Campaign-3 candidate with a persisted screen export, evaluate its
 FactorSpec on the Panel, run the sort under T0 and TS on the IS fold
 (TOP_1000, 5 groups, h=21, 10 bps, 1% winsorisation) and compare the
 per-period gross and net long-short series with the legacy ``B-T0`` / ``B-TS``
-records.  The 58 non-event specs are the hard target (rel 1e-9, both rolling
-modes); the 41 event specs are reported, not asserted, until the event
-primitives (K0/K1 timing) are ported.
+records: the 58 non-event specs in both rolling modes, and the 41 event specs
+under both event scenarios (K0 / K1), all at rel 1e-9.
 
 Three legacy semantics this suite pinned down (DECISIONS.md D2): the P-Q
 quarantine overlay masks input cells before evaluation; a member whose series
@@ -78,10 +77,10 @@ def _records(recs, cell):
     return np.asarray(r["gross_series"], dtype=np.float64), np.asarray(r["net_series"], dtype=np.float64), r["periods"]
 
 
-def _run(spec, panel, fold, mode):
+def _run(spec, panel, fold, mode, event_scenario="K0"):
     expr = parse(spec["expression"])
     roles = expr.roles()
-    fac = evaluate(expr, inputs_for(panel, roles), mode=mode)
+    fac = evaluate(expr, inputs_for(panel, roles, event_scenario=event_scenario), mode=mode)
     out = {}
     for sc in ("T0", "TS"):
         out[sc] = long_short(fac, panel, scenario=sc, h=21, n_groups=5, cost_bps=10.0,
@@ -143,15 +142,28 @@ def test_weekly_grid_runs(panel, is_fold, cases):
     assert np.all(np.diff(res.formations) > 0)
 
 
-def test_c3_event_specs_report(panel, is_fold, cases):
-    """Event specs (41): report the deviation; asserted only once the event layer is verified."""
-    rows = []
+def test_c3_event_specs_equivalent(panel, is_fold, cases):
+    """41 EVENT_SIMPLE specs: K0 and K1 scenarios, T0 and TS, gross and net."""
+    failures = []
+    n = 0
+    worst = 0.0
     for spec, recs in cases:
-        roles, out = _run(spec, panel, is_fold, "exact")
-        if not any(r.startswith(EVENT_PREFIX) for r in roles):
+        expr = parse(spec["expression"])
+        if not any(r.startswith(EVENT_PREFIX) for r in expr.roles()):
             continue
-        g_exp, n_exp, _ = _records(recs, "B-T0-K0")
-        rows.append((spec["id"], _max_rel(out["T0"].net, n_exp), int(np.isnan(out["T0"].net).sum()), int(np.isnan(n_exp).sum())))
-    assert len(rows) == 41
-    exact = sum(1 for r in rows if np.isfinite(r[1]) and r[1] <= 1e-9 and r[2] == r[3])
-    print(f"\nevent specs reproduced exactly: {exact}/41; worst rel {max(r[1] for r in rows if np.isfinite(r[1])):.2e}")
+        n += 1
+        for ks in ("K0", "K1"):
+            _, out = _run(spec, panel, is_fold, "exact", event_scenario=ks)
+            for sc in ("T0", "TS"):
+                g_exp, n_exp, _ = _records(recs, f"B-{sc}-{ks}")
+                res = out[sc]
+                for name, got, exp in (("gross", res.gross, g_exp), ("net", res.net, n_exp)):
+                    if not np.array_equal(np.isnan(got), np.isnan(exp)):
+                        failures.append((spec["id"], ks, sc, name, "nan-pattern", int(np.isnan(got).sum()), int(np.isnan(exp).sum())))
+                        continue
+                    rel = _max_rel(got, exp)
+                    worst = max(worst, rel)
+                    if rel > 1e-9:
+                        failures.append((spec["id"], ks, sc, name, f"rel={rel:.2e}"))
+    assert n == 41, n
+    assert not failures, f"{len(failures)} mismatches, worst rel {worst:.2e}: {failures[:10]}"

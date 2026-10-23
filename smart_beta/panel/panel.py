@@ -16,7 +16,7 @@ INPUT_FIELDS = (
     "tri", "ret", "dv",
     "open", "high", "low", "close",
     "intraday", "overnight", "range", "clv", "gk_var",
-    "ea_days_since", "ea_ear_last",
+    "ea_days_since_K0", "ea_ear_K0", "ea_days_since_K1", "ea_ear_K1",
 )
 REALIZED_FIELDS = ("ret", "valid")
 

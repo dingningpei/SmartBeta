@@ -5,6 +5,46 @@
 
 ---
 
+## D3 · 2026-10-22 · 事件层对齐、统计量、search/ 与 M1-e 离线重放
+
+**决定。** 第 3 周三项全部落地：
+1. **事件原语按 legacy 的 K0/K1 语义重做**（`panel/build.py::_build_events`，复刻 `pqv2_events.build_event_inputs`）：
+   仅 `EA_8K202`、k_session 在网格上；`days_since[row] = (row−1) − K`（K+1 ≤ row−1，≤ 504）；
+   `ear = TRI_dated(K+1)/TRI_dated(K−1) − 1`，TRI_dated(d) 取未掩码 tri 在第一个 row_date > d 的行；
+   K1 只对 B_e 事件（纽约时间 15:45–16:00 接收且在交易日）后移一个交易日（74 个事件）。
+   Panel 字段 `ea_days_since_{K0,K1}`、`ea_ear_{K0,K1}`；`event_recent_ea_w<W>` 由 days 派生。
+2. **统计量**（`backtest/stats.py`）：EWC_T23 单边 t 逐字移植，与 legacy 过程在 20 组随机序列上误差 4e-16；
+   rank-IC / IC 向量化；NW t 的滞后阶数参数化。
+3. **search/**：`pool.py`（读 C4 执行器 write-ahead 状态，状态规则同 `selection_study._state_status`）、
+   `walkforward.py`（每候选求值一次并缓存，三情景，训练/测试窗按 `< cut` / `≥ cut`，m=1 选择，
+   排名统计量 = 训练窗 **B-TD** 净序列的 EWC t，事件 spec 取 K0/K1 最小值）、`replay_m1e.py`（CLI）。
+   **没有移植 LLM 生成执行器**：按定稿设计，LLM 不再生成表达式。
+
+**结果。**
+
+| 项 | 值 |
+|---|---|
+| C3 事件 spec（41，K0 与 K1 各一套，T0/TS，gross/net） | **41/41 等价**（相对误差 ≤ 1e-9），一次通过 |
+| C3 合计 | **99/99** 候选的逐期 B 序列与 legacy 等价 |
+| M1-e 重放：4 个 run、277 个唯一 spec | **285 s**（legacy 36 h） |
+| 训练窗 B-T0/B-TS 净均值与 HAC t vs 执行器持久化指标（含事件 spec 的 K0/K1） | 全部一致，\|Δmean\| ≤ 3.5e-18，\|Δt\| ≤ 5.3e-15 |
+| 候选池状态计数 | NEAR_DUPLICATE 36/32、NOT_CERTIFIED 5/13/13/7 与 `campaign4_m1e_result.md` 表 1 一致；legacy 的 EVALUATED 50/41/62/73 是再加"L-TD 下界统计量 VALID"后的数，B-TD 下 VALID 为 55/47/85/90 |
+| m=1 选择（B-TD EWC t） | 四个 run 的第 1 名与 legacy 的 L-TD 第 1 名**完全相同**（rev_15d_loser、rev_18_dv120_scaled、ret_vol_60、tri_reversal_1m_inverse） |
+| 测试 | `tests/search` 2 个 55 s；`tests/backtest` 事件等价 1 个 4.4 min |
+
+**读法。** 换成 B-TD 点估计排名后，M1-e 的结论不变：四个 run 的第一名和 legacy 一致，测试窗全部为负
+（W1 的 EWC t −0.46 / −0.58）。差别在于候选池：L 下界把 5/6/23/17 个候选判为 NOT_ASSESSED，B 把它们
+全部纳入；前 5 名里出现了 legacy 没有的候选（如 treatment W1 的 `rev_skip3_18`，测试窗 +0.25%/期）。
+这正是 REFACTOR_FRAMEWORK §9.1 "方法层读数看整个候选池而非单个 pick"要做的事，留给 S4。
+
+**未做。** 周度 formation 的 walk-forward（框架已支持 `freq='w'`，M1-e 重放按月以对齐 legacy）；
+S1 全景图与 S2 置换空分布（第 4 周起）；legacy 搬迁与 CLAUDE.md 重写（第 4 周）。
+
+**下一步。** 第 4 周：S1 全景图（模板枚举 + rolling 结果缓存）、S2 置换空分布、S3 家族化；
+legacy → `legacy/`；CLAUDE.md/README 重写；清理桌面机副本和陈旧 worktrees。
+
+---
+
 ## D2 · 2026-10-22 · 向量化求值器 + 回测建成，58 个非事件 C3 候选与 legacy 逐期序列等价
 
 **决定。** 新增 `smart_beta/expr/`（legacy JSON 表达式 → AST → numpy 求值，rolling/lag/rank/standardize 语义

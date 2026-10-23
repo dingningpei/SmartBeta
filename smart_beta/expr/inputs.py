@@ -10,17 +10,17 @@ from smart_beta.panel.panel import Panel
 
 _RECENT = re.compile(r"^event_recent_ea_w(\d+)$")
 
-#: Roles whose Panel realisation has been equivalence-verified against legacy.
-VERIFIED_ROLES = frozenset({"tri", "ret", "dv"})
 
 
-def role_matrix(panel: Panel, role: str, *, overlay: bool = True) -> np.ndarray:
+def role_matrix(panel: Panel, role: str, *, overlay: bool = True, event_scenario: str = "K0") -> np.ndarray:
     """(T, K) float64 for a legacy role.
 
     ``overlay=True`` applies the P-Q quarantine overlay (masked cells -> NaN) to
     tri/ret/dv, which is what the legacy B series were evaluated on.  Event roles
-    are provisional (see module note).
+    are served from the Panel's K0 / K1 primitives (``event_scenario``).
     """
+    if event_scenario not in ("K0", "K1"):
+        raise KeyError("event_scenario must be 'K0' or 'K1'")
     if role in ("tri", "ret", "dv"):
         a = np.array(panel.input(role), dtype=np.float64)
         if overlay:
@@ -29,19 +29,16 @@ def role_matrix(panel: Panel, role: str, *, overlay: bool = True) -> np.ndarray:
     if role in ("open", "high", "low", "close", "intraday", "overnight", "range", "clv", "gk_var"):
         return np.asarray(panel.input(role), dtype=np.float64)
     if role == "event_days_since_ea":
-        d = np.asarray(panel.input("ea_days_since"), dtype=np.float64)
-        d[d < 0] = np.nan
-        return d
+        return np.asarray(panel.input(f"ea_days_since_{event_scenario}"), dtype=np.float64)
     if role == "event_ear_k_kp1":
-        return np.asarray(panel.input("ea_ear_last"), dtype=np.float64)
+        return np.asarray(panel.input(f"ea_ear_{event_scenario}"), dtype=np.float64)
     m = _RECENT.match(role)
     if m:
         w = int(m.group(1))
-        d = np.asarray(panel.input("ea_days_since"), dtype=np.float64)
-        out = np.where(d < 0, np.nan, (d <= w).astype(np.float64))
-        return out
+        d = np.asarray(panel.input(f"ea_days_since_{event_scenario}"), dtype=np.float64)
+        return np.where(np.isnan(d), np.nan, (d <= w).astype(np.float64))
     raise KeyError(f"unknown input role {role!r}")
 
 
-def inputs_for(panel: Panel, roles, *, overlay: bool = True) -> dict[str, np.ndarray]:
-    return {r: role_matrix(panel, r, overlay=overlay) for r in roles}
+def inputs_for(panel: Panel, roles, *, overlay: bool = True, event_scenario: str = "K0") -> dict[str, np.ndarray]:
+    return {r: role_matrix(panel, r, overlay=overlay, event_scenario=event_scenario) for r in roles}
