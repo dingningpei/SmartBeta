@@ -5,6 +5,38 @@
 
 ---
 
+## D18 · 2026-10-26 · C v2 实现为回测情景（新模块，不动 S6 清单）；在 Campaign-5 universe 的 IS 上与 TDD 几乎相同
+
+**用户 2026-10-26：** "把 C v2 实现成不在 S6 清单内的新模块（不改 backtest/sort.py），先写等价测试证明 T0/TDD 与现有引擎一致，再在开发期上算 C v2 情景。"
+
+**实现。** `smart_beta/backtest/keyed.py`：`long_short_masked(factor, panel, masks, members=None, ...)` 一次排序、按多个按键掩码施加 τ（多头 d、空头 −d，与 `sort.long_short` 相同），
+`standard_masks`（T0/TD/TDD）、`edgar_mask`（读 `out_v2/exits.csv`：结束且不是 ACQUIRED/CONTINUES 的键 = τ；CSV 未覆盖的结束键默认 τ）、
+`identity_members`（`identity_map` 状态 MAPPED）。不在 `s6_frozen.json` 的清单里，S6 读数不导入它；`sort.py`、`backtest/__init__.py` 未改，`tests/confirm` 12 个通过。
+
+**等价（先于任何 C v2 数字）。** `tests/backtest/test_keyed_equivalence.py`（realdata，9 个，约 7 秒）：IS 折上 3 个模板 × {月度 h21, 周度 h63} 的 T0/TD/TDD/TS
+与 `sort.long_short` 全部字段逐位相同；负号因子、`members` 全真逐位相同；C v2 掩码与 CSV 的 τ 行数一致。C3 99 个候选在全部 top-1000 上的 T0/TDD/TD 统计量与 D8 parquet 差 0。
+
+**结果（IS 折 2016-01-29 至 2020-07-31；`docs/exit_classification_2026-10-26/README.md` §8，`out_scenario_c2/`）。**
+
+| Campaign-5 universe（top-1000 ∩ MAPPED） | T0 | TDD | TD | C v2 |
+|---|---|---|---|---|
+| C3 99 个，月度中位均值 /月 | −0.081% | −0.083% | −0.394% | −0.087% |
+| C3 月度中位 NW t | −0.30 | −0.30 | −1.23 | −0.32 |
+| S6 复合，净均值 /63 日（NW t），训练窗内 | 0.876%（1.85） | 0.870%（1.84） | −0.255%（−0.52） | 0.856%（1.80） |
+| 施加 τ 的终止成员-formation，月度 / 周度 h63 | 0 | 1.3% / 1.5% | 100% | 1.3% / 2.7% |
+
+逐候选 C v2 − TDD 中位 −0.003%/月（−0.012% 至 +0.002%），t 的秩相关 0.999。CSV 未覆盖的终止成员：0。
+
+**披露：在不加限制的 top-1000 上** C v2 对 20.1%/20.2% 的终止成员-formation 施加 τ（TDD 1.6%/1.9%），新增的 35 个键全是 FOREIGN_FILER 或 UNMAPPED，大多是收购；
+C3 月度中位均值 −0.114%（TDD −0.068%），S6 复合 0.430%（TDD 0.919%）。
+
+**读法。** 在 Campaign-5 的 universe 里，TDD 与 C v2 对开发期量价因子的结果几乎相同，差别在 τ 落在谁身上而不在幅度。C v2 的"无法分类默认 −55%"只适用于已映射的 universe；
+在不加限制的 universe 上用它，未映射键需要另定规则（待用户决定）。
+
+**未做：** T-B / reserve 上的任何读数；基本面因子；D-3 在 Campaign-5 预注册里的最终措辞；`tests/backtest` 的 15 分钟全套（只跑了新测试和 `tests/confirm`，现有文件未改）。
+
+---
+
 ## D17 · 2026-10-26 · 退出分类规则 v2（R1–R3）：τ 只剩 McDermott 和 4 个 EDGAR 看不见的非困境退出
 
 **用户 2026-10-26：** "采用 R1–R3：窗口锚定 Form 25 日期、仍在申报的改名 τ = 0、1.03 的优先级改为没有完成收购的 8-K 时才优先。写成 RULES v2，在同一批开发期退出上重跑，先不动 S6 冻结文件。"
