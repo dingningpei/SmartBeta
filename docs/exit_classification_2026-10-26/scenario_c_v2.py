@@ -14,7 +14,8 @@ Per universe:
 * Terminal members of the universe at IS formations: which keys get tau under C2 / TDD, and how many
   ending keys are missing from ``out_v2/exits.csv`` (they would get the default tau).
 
-Every sort uses fold = (2016-01-29, 2020-07-31); nothing after 2020-07-31 is read.
+Every sort uses fold = (2016-01-29, 2020-07-31) (the S6 composite includes the 2020-07-31 session itself);
+nothing after 2020-07-31 is read.
 Usage (from main/): .venv/bin/python -I docs/exit_classification_2026-10-26/scenario_c_v2.py <out_dir>
 """
 
@@ -116,7 +117,9 @@ def s6_composite(p, masks, members) -> dict:
     sel = json.loads(SELECTION.read_text())
     rows = window_rows(p, IS_START, IS_END)
     comp = composite_from_selection(p, sel, rows)
-    rs = long_short_masked(comp, p, masks, members=members, h=63, freq="w", fold=(int(rows[0]), p.row_of(IS_END)))
+    # fold end = row_of(IS_END) + 1 as tb_read's authorized read: window_rows keeps f + 63 == row_of(IS_END), whose
+    # window ends on the 2020-07-31 session (T-B windows start after it)
+    rs = long_short_masked(comp, p, masks, members=members, h=63, freq="w", fold=(int(rows[0]), p.row_of(IS_END) + 1))
     n = len(rows)
     out = {"meta": {"first": str(p.date(int(rows[0]))), "last": str(p.date(int(rows[-1]))), "n_formations": int(n),
                     "note": "IS formations inside the selection's own training window: descriptive only"}}
