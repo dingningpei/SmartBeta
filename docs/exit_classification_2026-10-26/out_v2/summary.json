@@ -1,0 +1,377 @@
+{
+ "rules": "v2",
+ "cap": "2023-06-30",
+ "n_rows": 368,
+ "P-m21/campaign5_mapped": {
+  "table": [
+   {
+    "cls": "BANKRUPTCY",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "ACQUIRED",
+    "keys": 202.0,
+    "member_formations": 215.0,
+    "r20_median": 0.0055,
+    "r20_p10": -0.0187,
+    "dealish_keys": 81.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.9307
+   },
+   {
+    "cls": "LISTING_FAILURE",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "CONTINUES",
+    "keys": 11.0,
+    "member_formations": 14.0,
+    "r20_median": 0.0071,
+    "r20_p10": -0.0964,
+    "dealish_keys": 4.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0606
+   },
+   {
+    "cls": "UNCLASSIFIED",
+    "keys": 2.0,
+    "member_formations": 2.0,
+    "r20_median": -0.0579,
+    "r20_p10": -0.1355,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0087
+   },
+   {
+    "cls": "FOREIGN_FILER",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "UNMAPPED",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   }
+  ],
+  "keys": 215,
+  "member_formations": 231,
+  "tau_share_v25": 1.0,
+  "tau_share_tdd": 0.008658008658008658,
+  "tau_share_C": 0.008658008658008658,
+  "G1_classified_share": 0.9307359307359307,
+  "G1_classified_share_incl_continues": 0.9913419913419913,
+  "r2_window_truncated_unclassified_keys": 0,
+  "G2_unclassified_dealish_share": 0.0,
+  "G3_acquired_r20_lt_-30_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "G4_tdd_distress_acquired_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "truncated_keys": 2
+ },
+ "P-m21/all_top1000": {
+  "table": [
+   {
+    "cls": "BANKRUPTCY",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "ACQUIRED",
+    "keys": 202.0,
+    "member_formations": 215.0,
+    "r20_median": 0.0055,
+    "r20_p10": -0.0187,
+    "dealish_keys": 81.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.7544
+   },
+   {
+    "cls": "LISTING_FAILURE",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "CONTINUES",
+    "keys": 11.0,
+    "member_formations": 14.0,
+    "r20_median": 0.0071,
+    "r20_p10": -0.0964,
+    "dealish_keys": 4.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0491
+   },
+   {
+    "cls": "UNCLASSIFIED",
+    "keys": 2.0,
+    "member_formations": 2.0,
+    "r20_median": -0.0579,
+    "r20_p10": -0.1355,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.007
+   },
+   {
+    "cls": "FOREIGN_FILER",
+    "keys": 10.0,
+    "member_formations": 11.0,
+    "r20_median": 0.0267,
+    "r20_p10": -0.0185,
+    "dealish_keys": 4.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0386
+   },
+   {
+    "cls": "UNMAPPED",
+    "keys": 40.0,
+    "member_formations": 43.0,
+    "r20_median": 0.0076,
+    "r20_p10": -0.1442,
+    "dealish_keys": 8.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.1509
+   }
+  ],
+  "keys": 265,
+  "member_formations": 285,
+  "tau_share_v25": 1.0,
+  "tau_share_tdd": 0.014035087719298246,
+  "tau_share_C": 0.19649122807017544,
+  "G1_classified_share": 0.7543859649122807,
+  "G1_classified_share_incl_continues": 0.8035087719298246,
+  "r2_window_truncated_unclassified_keys": 0,
+  "G2_unclassified_dealish_share": 0.0,
+  "G3_acquired_r20_lt_-30_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "G4_tdd_distress_acquired_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "truncated_keys": 3
+ },
+ "P-w63/campaign5_mapped": {
+  "table": [
+   {
+    "cls": "BANKRUPTCY",
+    "keys": 1.0,
+    "member_formations": 10.0,
+    "r20_median": -0.2708,
+    "r20_p10": -0.2708,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0037
+   },
+   {
+    "cls": "ACQUIRED",
+    "keys": 226.0,
+    "member_formations": 2479.0,
+    "r20_median": 0.0046,
+    "r20_p10": -0.022,
+    "dealish_keys": 86.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.9185
+   },
+   {
+    "cls": "LISTING_FAILURE",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "CONTINUES",
+    "keys": 13.0,
+    "member_formations": 162.0,
+    "r20_median": 0.0071,
+    "r20_p10": -0.1187,
+    "dealish_keys": 5.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.06
+   },
+   {
+    "cls": "UNCLASSIFIED",
+    "keys": 4.0,
+    "member_formations": 48.0,
+    "r20_median": -0.0012,
+    "r20_p10": -0.1091,
+    "dealish_keys": 2.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0178
+   },
+   {
+    "cls": "FOREIGN_FILER",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "UNMAPPED",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   }
+  ],
+  "keys": 244,
+  "member_formations": 2699,
+  "tau_share_v25": 1.0,
+  "tau_share_tdd": 0.00963319748054835,
+  "tau_share_C": 0.021489440533530937,
+  "G1_classified_share": 0.9221934049648017,
+  "G1_classified_share_incl_continues": 0.9822156354205261,
+  "r2_window_truncated_unclassified_keys": 0,
+  "G2_unclassified_dealish_share": 0.007780659503519822,
+  "G3_acquired_r20_lt_-30_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "G4_tdd_distress_acquired_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "truncated_keys": 2
+ },
+ "P-w63/all_top1000": {
+  "table": [
+   {
+    "cls": "BANKRUPTCY",
+    "keys": 1.0,
+    "member_formations": 10.0,
+    "r20_median": -0.2708,
+    "r20_p10": -0.2708,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.003
+   },
+   {
+    "cls": "ACQUIRED",
+    "keys": 226.0,
+    "member_formations": 2479.0,
+    "r20_median": 0.0046,
+    "r20_p10": -0.022,
+    "dealish_keys": 86.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.7498
+   },
+   {
+    "cls": "LISTING_FAILURE",
+    "keys": 0.0,
+    "member_formations": 0.0,
+    "r20_median": 0.0,
+    "r20_p10": 0.0,
+    "dealish_keys": 0.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0
+   },
+   {
+    "cls": "CONTINUES",
+    "keys": 13.0,
+    "member_formations": 162.0,
+    "r20_median": 0.0071,
+    "r20_p10": -0.1187,
+    "dealish_keys": 5.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.049
+   },
+   {
+    "cls": "UNCLASSIFIED",
+    "keys": 4.0,
+    "member_formations": 48.0,
+    "r20_median": -0.0012,
+    "r20_p10": -0.1091,
+    "dealish_keys": 2.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0145
+   },
+   {
+    "cls": "FOREIGN_FILER",
+    "keys": 11.0,
+    "member_formations": 128.0,
+    "r20_median": 0.0225,
+    "r20_p10": -0.0144,
+    "dealish_keys": 4.0,
+    "tdd_distress_keys": 0.0,
+    "mf_share": 0.0387
+   },
+   {
+    "cls": "UNMAPPED",
+    "keys": 43.0,
+    "member_formations": 479.0,
+    "r20_median": 0.0071,
+    "r20_p10": -0.1182,
+    "dealish_keys": 8.0,
+    "tdd_distress_keys": 2.0,
+    "mf_share": 0.1449
+   }
+  ],
+  "keys": 298,
+  "member_formations": 3306,
+  "tau_share_v25": 1.0,
+  "tau_share_tdd": 0.014821536600120993,
+  "tau_share_C": 0.20114942528735633,
+  "G1_classified_share": 0.7528735632183908,
+  "G1_classified_share_incl_continues": 0.8018753781004234,
+  "r2_window_truncated_unclassified_keys": 0,
+  "G2_unclassified_dealish_share": 0.006352087114337568,
+  "G3_acquired_r20_lt_-30_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "G4_tdd_distress_acquired_keys": [
+   "TIINGO:RSPP:2014-01-17",
+   "TIINGO:SEND:2017-11-15"
+  ],
+  "truncated_keys": 3
+ },
+ "unclassified_sample_P-m21": [
+  "TIINGO:OZRK:1997-07-17",
+  "TIINGO:YHOO:1996-04-12"
+ ]
+}

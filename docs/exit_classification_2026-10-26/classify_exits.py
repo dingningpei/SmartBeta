@@ -1,4 +1,4 @@
-"""Classify development-period exits by EDGAR filings (rules: RULES.md in this directory; no network).
+"""Classify development-period exits by EDGAR filings (rules: RULES.md = v1, RULES_v2.md = v2; no network).
 
 Inputs (all on disk):
   * Panel 5c68002534ad93df              data_store/panel/5c68002534ad93df  (last_session, universe, realized ret)
@@ -7,7 +7,7 @@ Inputs (all on disk):
                                         data_store/discovery_dataset_v1/raw/edgar-f0d0.../submissions/
 Only filings with filingDate <= 2023-06-30 are read.
 
-Usage (from main/): .venv/bin/python -I docs/exit_classification_2026-10-26/classify_exits.py <out_dir>
+Usage (from main/): .venv/bin/python -I docs/exit_classification_2026-10-26/classify_exits.py <out_dir> [v1|v2]
 """
 
 import json
@@ -29,7 +29,7 @@ EDGAR = "edgar-f0d0ee1b4f5875b1d8ad970e041ebe73d8278cc283477378af4bb1bf9fa04f54"
 IDENTITY = DS / "discovery_dataset_v1" / "derived" / EDGAR / "identity_map.parquet"
 SUBS = DS / "discovery_dataset_v1" / "raw" / EDGAR / "submissions"
 CAP = "2023-06-30"
-TAU = {"BANKRUPTCY": -0.55, "ACQUIRED": 0.0, "LISTING_FAILURE": -0.55, "UNCLASSIFIED": -0.55,
+TAU = {"BANKRUPTCY": -0.55, "ACQUIRED": 0.0, "LISTING_FAILURE": -0.55, "CONTINUES": 0.0, "UNCLASSIFIED": -0.55,
        "FOREIGN_FILER": -0.55, "UNMAPPED": -0.55}
 CLASSES = list(TAU)
 SEED = 20261026
@@ -53,34 +53,44 @@ def filings(cik: int) -> tuple[str | None, pd.DataFrame]:
     return d.get("name"), df[df["filingDate"] <= CAP].reset_index(drop=True)
 
 
-def classify(status: str, df: pd.DataFrame, L: date) -> tuple[str, dict]:
+def classify(status: str, df: pd.DataFrame, L: date, rules: str = "v1") -> tuple[str, dict]:
     if status == "FOREIGN_FILER":
         return "FOREIGN_FILER", {}
     if status != "MAPPED":
         return "UNMAPPED", {}
     fd = pd.to_datetime(df["filingDate"]).dt.date
     days = np.array([(x - L).days for x in fd]) if len(df) else np.array([], dtype=int)
+    is25 = df["form"].isin(["25", "25-NSE"]).to_numpy()
+    # v2 (R1): window lower bounds are relative to A = min(L, latest Form 25 in [L-200, L+45]); a <= 0 is A - L in days
+    f25 = days[is25 & (days >= -200) & (days <= 45)]
+    a = min(0, int(f25.max())) if rules == "v2" and f25.size else 0
     eightk = df["form"].isin(["8-K", "8-K/A"]).to_numpy()
     items = [set(s.split(",")) if isinstance(s, str) and s else set() for s in df["items"]]
     has = lambda it, lo, hi: bool(any(e and lo <= dd <= hi and it(s) for e, dd, s in zip(eightk, days, items)))  # noqa: E731
     flags = {
-        "i103": has(lambda s: "1.03" in s, -365, 45),
-        "acq": has(lambda s: "5.01" in s or {"2.01", "3.01"} <= s, -60, 45),
-        "i301": has(lambda s: "3.01" in s, -365, 45),
-        "form25": bool(((days >= -60) & (days <= 45) & df["form"].isin(["25", "25-NSE"]).to_numpy()).any()),
+        "anchor_shift_days": a,
+        "completion": has(lambda s: {"2.01", "3.01", "5.01"} <= s, a - 60, 45),
+        "i103": has(lambda s: "1.03" in s, a - 365, 45),
+        "acq": has(lambda s: "5.01" in s or {"2.01", "3.01"} <= s, a - 60, 45),
+        "i301": has(lambda s: "3.01" in s, a - 365, 45),
+        "form25": bool(((days >= -60) & (days <= 45) & is25).any()),
         "form15": bool(((days >= -60) & (days <= 45) & df["form"].str.startswith("15").to_numpy()).any()),
         "still_reporting": bool(((days > 45) & (days <= 365) & df["form"].isin(["10-K", "10-Q"]).to_numpy()).any()),
     }
+    if rules == "v2" and flags["completion"]:
+        return "ACQUIRED", flags
     if flags["i103"]:
         return "BANKRUPTCY", flags
     if flags["acq"]:
         return "ACQUIRED", flags
     if flags["i301"]:
         return "LISTING_FAILURE", flags
+    if rules == "v2" and flags["still_reporting"]:
+        return "CONTINUES", flags
     return "UNCLASSIFIED", flags
 
 
-def main(out_dir: str) -> int:
+def main(out_dir: str, rules: str = "v1") -> int:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     p = load_panel(PANEL)
@@ -102,7 +112,7 @@ def main(out_dir: str) -> int:
         status = str(ident.loc[key, "status"]) if key in ident.index else "NOT_IN_IDENTITY_MAP"
         cik = int(ident.loc[key, "cik"]) if status in ("MAPPED", "FOREIGN_FILER") else None
         name, df = filings(cik) if cik else (None, pd.DataFrame(columns=["accessionNumber", "filingDate", "form", "items"]))
-        cls, flags = classify(status, df, L)
+        cls, flags = classify(status, df, L, rules)
         w = ret[max(e - DISTRESS_WINDOW, 0): e + 1, j]
         w = w[np.isfinite(w)]
         r20 = float(np.prod(1.0 + w) - 1.0) if w.size else np.nan
@@ -112,7 +122,7 @@ def main(out_dir: str) -> int:
         rows.append({
             "security_key": key, "cik": cik, "name": name, "status": status, "last_session": L,
             "truncated": (L + timedelta(days=45)).isoformat() > CAP, "cls": cls, "tau_C": TAU[cls],
-            **{k: flags.get(k) for k in ("i103", "acq", "i301", "form25", "form15", "still_reporting")},
+            **{k: flags.get(k) for k in ("anchor_shift_days", "completion", "i103", "acq", "i301", "form25", "form15", "still_reporting")},
             "r20": r20, "vr": vr, "dealish": bool((vr < 0.5) or (r20 > 0.10)) if np.isfinite(vr) or np.isfinite(r20) else False,
             "tdd_distress": bool(distress[j]), "mf_m21": int(A_m[:, j].sum()), "mf_w63": int(A_w[:, j].sum()), "ever_top1000": bool(ever[j]),
         })
@@ -130,7 +140,7 @@ def main(out_dir: str) -> int:
         t["mf_share"] = t["member_formations"] / t["member_formations"].sum()
         return t
 
-    summary = {"cap": CAP, "n_rows": len(X)}
+    summary = {"rules": rules, "cap": CAP, "n_rows": len(X)}
     for label, wcol in (("P-m21", "mf_m21"), ("P-w63", "mf_w63")):
         for scope, sub in (("campaign5_mapped", X[X["status"] == "MAPPED"]), ("all_top1000", X)):
             t = table(sub, wcol)
@@ -143,6 +153,8 @@ def main(out_dir: str) -> int:
                 "tau_share_tdd": float(s.loc[s["tdd_distress"], wcol].sum() / mf),
                 "tau_share_C": float(s.loc[s["tau_C"] != 0, wcol].sum() / mf),
                 "G1_classified_share": float(s.loc[s["cls"].isin(["BANKRUPTCY", "ACQUIRED", "LISTING_FAILURE"]), wcol].sum() / mf),
+                "G1_classified_share_incl_continues": float(s.loc[s["cls"].isin(["BANKRUPTCY", "ACQUIRED", "LISTING_FAILURE", "CONTINUES"]), wcol].sum() / mf),
+                "r2_window_truncated_unclassified_keys": int(((s["cls"] == "UNCLASSIFIED") & (pd.to_datetime(s["last_session"]) > pd.Timestamp("2022-05-16"))).sum()),
                 "G2_unclassified_dealish_share": float(s.loc[(s["cls"] == "UNCLASSIFIED") & s["dealish"], wcol].sum() / mf),
                 "G3_acquired_r20_lt_-30_keys": s.loc[(s["cls"] == "ACQUIRED") & (s["r20"] < -0.30), "security_key"].tolist(),
                 "G4_tdd_distress_acquired_keys": s.loc[s["tdd_distress"] & (s["cls"] == "ACQUIRED"), "security_key"].tolist(),
@@ -159,4 +171,4 @@ def main(out_dir: str) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1]))
+    raise SystemExit(main(sys.argv[1], *(sys.argv[2:3])))

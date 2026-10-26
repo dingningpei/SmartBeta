@@ -3,8 +3,8 @@
 - **授权（用户 2026-10-26）：** "D-3 选 C：按 EDGAR 文件分类退出类型，无法分类的默认 −55%，v2.5 披露。先做开发期验证，不动 S6 冻结文件。"
 - **性质：** 离线、只读。输入是缓存的 EDGAR submissions（2026-10-09 快照，`recent` 加 1,891 个分页文件）、v1.3 `identity_map` 和 Panel `5c68002534ad93df`。
   只用 `filingDate ≤ 2023-06-30` 的申报。没有联网，没有读 reserve，没有改 `smart_beta/` 下的任何文件，没有计算任何因子收益。
-- **规则：** `RULES.md`，在运行之前写定并单独提交（4afb045）。运行后没有修改。
-- **文件：** `classify_exits.py` → `out/exits.csv`（368 个键，每键一行）、`out/summary.json`。运行约 2 秒。
+- **规则：** v1 = `RULES.md`（4afb045），v2 = `RULES_v2.md`（8b61c10），都在运行前写定并单独提交，运行后没有修改。§1–§6 是 v1，§7 是 v2。
+- **文件：** `classify_exits.py <out_dir> v1|v2` → `out/`（v1）、`out_v2/`（v2），各含 `exits.csv`（368 个键，每键一行）和 `summary.json`。运行约 2 秒。
 - **证据等级：** 分类本身可以复现。下面"人工核对"一节的公司事件来自记忆（REVIEWER JUDGMENT），只有标注"已查申报"的几条对照过缓存的申报原文。
 
 ## 1. 样本
@@ -112,3 +112,51 @@ BANKRUPTCY 那个是 Ping）。P-w63 子集的 285 个中只有 McDermott 的 10
 
 修订会在同一批开发期退出上重跑。它们改变的是分类，不涉及任何因子收益，所以不违反"开发期结果不能改变假设"的约束；
 但每一处改动仍要在 Campaign-5 预注册之前写定，reserve 的退出只在确认读数里分类。
+
+## 7. 规则 v2 的重跑（用户 2026-10-26 采用 R1–R3）
+
+- **规则：** `RULES_v2.md`，运行前单独提交（8b61c10）。v1 的规则、`out/` 和上面 §1–§6 原样保留。
+- **运行：** `classify_exits.py <out_dir> v2` → `out_v2/`。改过的脚本以 `v1` 重跑时，`exits.csv` 与已提交的 `out/exits.csv` 逐行一致。
+
+**P-m21，Campaign-5 子集（215 个键，231 个成员-formation）**
+
+| 类别 | v1 成员-formation | v2 成员-formation | v2 占比 |
+|---|---|---|---|
+| ACQUIRED | 214 | 215 | 93.1% |
+| BANKRUPTCY | 1 | 0 | 0 |
+| CONTINUES | — | 14 | 6.1% |
+| UNCLASSIFIED | 16 | 2 | 0.9% |
+
+**P-w63，Campaign-5 子集（244 个键，2,699 个成员-formation）：** ACQUIRED 2,479（91.8%），CONTINUES 162（6.0%），UNCLASSIFIED 48（1.8%），BANKRUPTCY 10（0.4%），LISTING_FAILURE 0。
+
+| 施加 τ 的成员-formation 比例 | v2.5 | TDD | C v1 | C v2 |
+|---|---|---|---|---|
+| P-m21，Campaign-5 子集 | 100% | 0.9% | 7.4% | **0.9%** |
+| P-w63，Campaign-5 子集 | 100% | 1.0% | 10.6% | **2.1%** |
+
+**预先声明的标准（不变）：** G1 已分类 93.1%（把 CONTINUES 算作已分类为 99.1%），G2 0.0%，G3/G4 仍是 RSPP、SEND（v2 不改变它们）。R2 观察期被截断的 UNCLASSIFIED 键：0 个。
+
+**v1 → v2 改变类别的 22 个键，与 §3 人工核对的预期一一对应：**
+- R1：CMC Materials、CDK、CEB、Cerner、Concentrix CVG、Mimecast、Renewable Energy Group、WhiteWave 由 LISTING_FAILURE 改为 ACQUIRED，锚点前移 64–120 天。
+- R2：ACXM、CBG、COH、DDR、HBHC、HCN、HLS、LUK、SWHC、VNTV、WYN 这 11 个改名，加上 Baker Hughes、HRG，由 UNCLASSIFIED 改为 CONTINUES。
+- R3：Ping Identity 由 BANKRUPTCY 改为 ACQUIRED。
+- 由 R2 得到 τ = 0、但价格像困境（r20 < −30% 或 TDD 困境标记）的键：0 个。
+
+**v2 中仍施加 τ 的 5 个键（P-w63 子集，58 个成员-formation）：**
+
+| 键 | v2 类别 | 核对结论 |
+|---|---|---|
+| McDermott | BANKRUPTCY | 真实破产，唯一的真实困境（10 个成员-formation） |
+| Envision（EVHC） | UNCLASSIFIED | **身份映射的局限，已查申报。** `identity_map` 把这个键映射到 CIK 1578318，那个注册人 2016-12 与 AmSurg 合并后就停止申报（最后一份 8-K 在 2016-12-07）；2017–2018 年交易 EVHC 的是另一个注册人，2018 年被 KKR 私有化。缓存里这个 CIK 只剩 2018-10-11 的一份 25-NSE |
+| Bank of the Ozarks（OZRK） | UNCLASSIFIED | 改名为 Bank OZK，控股公司并入银行后改向 FDIC 申报，EDGAR 看不到后续的 10-K |
+| Altaba（YHOO） | UNCLASSIFIED | 雅虎出售业务后改为注册投资公司，申报 N-CSR 而不是 10-K |
+| SINA | UNCLASSIFIED | 私有化（SC 13E3、Form 25、15-12B）。它申报 6-K，不申报 8-K，但 `identity_map` 的状态是 MAPPED 而不是 FOREIGN_FILER |
+
+P-m21 子集中施加 τ 的只剩 OZRK、YHOO（各 1 个成员-formation），两者都不是困境。
+
+**读法。**
+- **事实：** 在开发期退出上，C v2 只把 τ 施加在 McDermott 和 4 个 EDGAR 结构上看不见的非困境退出上。
+- **推断：** C v2 与 TDD 施加 τ 的比例相近（0.9% vs 0.9%，2.1% vs 1.0%），但施加的对象不同：TDD 打中了两个坏报价的收购，漏掉了 McDermott（r20 −27%，没过 −30% 门槛）；
+  C v2 打中了 McDermott。
+- **剩余的局限：** `identity_map` 每个键只有一个 CIK，不随时间切换（Envision）；申报 6-K、N-CSR 或改向 FDIC 申报的继续存在的公司，EDGAR 规则看不到；
+  这些都按用户定的默认值得到 −55%。规则只在开发期退出上验证过，reserve 期间的退出只在确认读数里分类。
