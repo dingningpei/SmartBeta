@@ -30,7 +30,8 @@ docs/                  全部文档：历史认证、campaign 结果、planning/
 | 代码 | 自由重构，容差等价测试 | 预注册文档哈希 + 一次运行 |
 | 用户授权点 | 不需要 | 读干净数据（OOS/SEALED/reserve）、写 K-PIT、开新 campaign |
 
-**现状：** 探索层已建到 S3（全景图、空分布、家族）；S4–S7 未做。确认层仍由 legacy 代码承担，直到 S6 需要时再平移。
+**现状（2026-10-25）：** Campaign-4 已关闭（`docs/campaign4_closeout_report.md`）。探索层 S0–S5 完成；S6 的 T-B 读数 FAIL 并封存（D13），T-B 已用过一次；
+reserve 0 次打开；S7 未做。确认层终止情景（v2.5 d = −0.55）是否修改尚未决定。
 
 ## 3. 开发规则
 

@@ -1,10 +1,11 @@
 # EDGAR 只读探测（2026-10-25）
 
 - **性质：** 只读，LIVE-RECORDED。用户授权（2026-10-25）："跑两个免费的只读 SEC 探测：前 1,000 只在 2009–2014 年的退市缺口，
-  以及 companyfacts 少量请求存档。"16 个请求，全部 HTTP 200，SEC 联系方式由用户提供，只放在请求头里，未写入任何文件。
+  以及 companyfacts 少量请求存档。"16 个请求，全部 HTTP 200。SEC 联系方式由用户提供，按用户要求写入 `~/.secrets`；仓库里的脚本、manifest 和本记录都不含它。
 - **只读 EDGAR 元数据与流通市值数值。** 没有读取 Tiingo 价格或收益，没有触及 reserve 路径，没有计算任何因子结果。
-- **文件：** `sec_fetch.py`（抓取）、`delisting_match.py`（离线匹配的第一版）、`manifest.json`（16 个请求的状态、大小、SHA-256）、
-  `large_exits_coverage.csv`（逐家公司结果）、`companyfacts_summary.json`。原始响应在 `data_store/edgar_probe_2026-10-25/raw/`。
+- **文件：** `sec_fetch.py`（抓取）；`large_exits_coverage.py` → `large_exits_coverage.csv`（探测 A 的最终版，复现上表）；
+  `companyfacts_summary.py` → `companyfacts_summary.json`（探测 B）；`delisting_match.py`（离线匹配的第一版，仅作历史记录）；
+  `manifest.json`（16 个请求的状态、大小、SHA-256）。原始响应在 `data_store/edgar_probe_2026-10-25/raw/`。两个最终脚本已重跑，输出与提交的 CSV、JSON 一致。
 - **已知瑕疵：** `sec_fetch.py` 给 frames 文件命名时切片错误（`CY009QQ2I` 应为 `CY2009Q2I`）；URL 正确，分析按 manifest 里的 URL 取年份。
 
 ## 探测 A：大公司退市，Tiingo 有没有价格
@@ -29,14 +30,14 @@
 
 按年：2010 年 6%，2011 年 12%，2012 年 14%，2013 年 30%，2014 年 50%（2009 年只有 4 家，XBRL 尚未覆盖）。
 
-**人工核对（20 个未覆盖样本）。**
+**人工核对（20 个未覆盖样本，抽自第一版匹配器的结果；修正后其中 4 个已算覆盖或被剔除，见下）。**
 - 9 个是真实缺失，全部是 2010–2014 年被收购的大公司：Alterra、American Medical Systems、Gen-Probe、Novellus、Nicor、Atheros、
   Life Technologies、Pactiv、Acme Packet。Tiingo 的公司列表认识它们（常带 `1` 后缀的代码，如 `nvls1`、`gas1`），价格清单里没有；
   原代码要么不存在，要么被后来的公司复用（`gas` 是 AGL 的历史，`athr`、`life` 是 2025–2026 年的新公司）。
 - 5 个是法律实体外壳或控股重组，不是公司退出（第一版匹配后已用规则剔除，上表是剔除后的结果）。
 - 4 个是匹配器错误：一家是名称格式（Jos A Bank），三家是 2016 年退市股的价格段**从 2016-01-04 才开始**（Demandware、Anacor、Talen），
   第一版要求价格段在退市前一年开始。上表已改为"退市附近结束即算覆盖"，回溯一年单列。
-- 2 个是对照组的真实缺失：破产后转到场外代码的公司（Hercules Offshore、LinnCo）。
+- 2 个是对照组的真实缺失：破产后转到场外代码的公司（Hercules Offshore、LinnCo）。其中 LinnCo 的名称以 ", LLC" 结尾，被外壳规则一并剔除，不在上表中。
 
 **附带发现。** Tiingo 价格清单里，2016–2017 年退市的股票有 18% 的价格段恰好从 2016-01-04 开始（之后退市的只有 1%），
 即这些股票 2016 年以前的历史也没有。
@@ -67,5 +68,5 @@
   `OperatingIncomeLoss`，口径不同。科目标准化是主要工作量。
 - BNSF 在被收购后仍以有限责任公司身份申报到 2026 年（发债），所以"CIK 还在申报"不等于"股票还在交易"，股票身份要单独跟踪。
 
-**结论（事实层面）：** EDGAR companyfacts 能为 2011 年以后的美国申报公司提供按申报时点的基本面，覆盖 v1.2 前 1,000 只中已映射的 88.6%。
+**结论（六家样本中，REVIEWER JUDGMENT）：** EDGAR companyfacts 能为 2011 年以后的美国申报公司提供按申报时点的基本面，覆盖 v1.2 前 1,000 只中已映射的 88.6%。
 它与 2016 年起的价格窗口完全重合，但不能把开发期往前推：2011 年以前的数据既不全，价格端也没有。
