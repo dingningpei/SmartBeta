@@ -13,8 +13,8 @@ For every run directory (``<run_root>/<arm>_<origin>/executor_state.json``):
 
 Usage::
 
-    python -m smart_beta.search.replay_m1e --run-root ../c4m1e_runs/run_root \
-        --legacy-out ../c4m1e_runs --panel <panel dir> --out <report dir>
+    python -m smart_beta.search.replay_m1e --run-root ../data_store/campaign4/c4m1e_runs/run_root \
+        --legacy-out ../data_store/campaign4/c4m1e_runs --panel <panel dir> --out <report dir>
 """
 
 from __future__ import annotations

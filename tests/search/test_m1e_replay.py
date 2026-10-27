@@ -24,7 +24,7 @@ IS_START, IS_END = date(2016, 1, 29), date(2020, 7, 31)
 
 @pytest.fixture(scope="module")
 def run_dir(data_store: Path) -> Path:
-    p = data_store.parent / "c4m1e_runs" / "run_root" / "treatment_W1"
+    p = data_store / "campaign4" / "c4m1e_runs" / "run_root" / "treatment_W1"
     if not (p / "executor_state.json").is_file():
         pytest.skip("M1-e run root not found")
     return p
