@@ -1,20 +1,10 @@
-"""smart_beta — explore/confirm factor-research core (see docs/planning/REFACTOR_FRAMEWORK_2026-10-21.md).
+"""smart_beta — a factor-tilt portfolio research and production package.
 
-New packages (this directory): ``panel``, ``expr``, ``backtest``, ``search``, ``atlas``.
+Packages: ``panel`` (data), ``expr`` (factor expressions), ``backtest`` (sorts, long-short,
+statistics), ``search`` (walk-forward on stored series), ``atlas`` (template grids, bootstrap null,
+families).  v2 adds ``data``, ``factors``, ``evaluate``, ``portfolio``, ``forward``, ``agents``
+(see ``docs/planning/PLAN_V2_2026-10-26.md``).
 
-Legacy packages live under ``legacy/smart_beta`` and are **frozen** (read-only;
-they reproduce every historical result and resolve their own hash-bound
-documents through ``legacy/docs -> ../docs``).  They stay importable under their
-historical names (``smart_beta.dataset_v1``, ``smart_beta.evaluation``, ...)
-because this package extends its search path with that directory, so the
-equivalence tests can call legacy code without copies or shims.  New code must
-not import legacy modules; the tests in ``tests/`` are the only consumers.
+The pre-2026-10-21 codebase is archived on the ``archive/legacy`` branch (tag ``v1-legacy-final``)
+and is not importable from this tree.
 """
-
-from __future__ import annotations
-
-from pathlib import Path as _Path
-
-_LEGACY = _Path(__file__).resolve().parents[1] / "legacy" / "smart_beta"
-if _LEGACY.is_dir():
-    __path__.append(str(_LEGACY))  # type: ignore[name-defined]

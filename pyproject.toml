@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smart_beta"
 version = "0.1.0"
-description = "Modular research package for China A-share smart beta / factor investing"
+description = "Factor-tilt portfolio research and monthly production for US equities (Tiingo EOD + EDGAR)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

@@ -10,9 +10,9 @@ copied unchanged; ``tests/backtest/test_keyed_equivalence.py`` pins T0 / TD / TS
 TDD to ``sort.long_short`` bit for bit.  ``members`` optionally narrows the universe
 to a fixed key set (Campaign-5: top-1000 restricted to EDGAR-mapped filers).
 
-This file is not in the S6 code manifest (``docs/planning/s6_frozen.json``) and
-the frozen read does not import it; ``sort.py`` is untouched.  Import it as
-``smart_beta.backtest.keyed`` (``backtest/__init__.py`` is frozen too).
+v2 note: the S6 freeze that kept this separate from ``sort.py`` is retired (D19).
+``long_short_masked`` is the more general interface and is meant to become the single
+implementation, with ``sort.long_short`` as a thin wrapper (PLAN_V2 phase 0).
 """
 
 from __future__ import annotations
