@@ -42,6 +42,19 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 .venv/bin/python -m smart_beta.atlas.run --panel ../data_store/panel/<id> --out ../data_store/atlas/<name> --null 1000 --families
 ```
 
-## 5. 当前状态（2026-10-26）
+## 5. 当前状态与下一步（2026-10-26 深夜）
 
-阶段 0 进行中：legacy 与 confirm 已从树中移除；下一步 `data/sources/edgar_companyfacts.py` + `agents/field_mapper.py`（PLAN_V2 §5）。
+阶段 0 已做：legacy/confirm 移出树（archive/legacy, v1-legacy-final）；仓库外副本与旧 atlas 已删；`c4m1e_runs` → `data_store/campaign4/`；
+`data/sources/edgar_companyfacts.py` 写好（抓取只能在 Mac 上跑，VM/云容器连不到 sec.gov）。
+
+下一步按顺序：
+1. **Mac 上抓取**（约 10 分钟）：
+   `SEC_CONTACT="姓名 邮箱" .venv/bin/python -m smart_beta.data.sources.edgar_companyfacts fetch --identity '../data_store/discovery_dataset_v1/derived/edgar-*/identity_map.parquet' --out ../data_store/edgar_fundamentals`
+2. `data/sources/edgar_fields.py`：十个科目（收入、销货成本、销售管理费用、利息费用、净利润、经营现金流、总资产、股东权益、dei 流通股数、长期债务可选）；
+   时点规则一条：`filed` + 1 交易日可用、同期取最早申报、流量科目 TTM；市值 = dei 股数 × 收盘价；金融股按 submissions 的 SIC 6000–6999 标记。输出 `(date, key, field)` 长表。
+3. `agents/field_mapper.py`：公司实际科目名 → 十个标准字段，规则覆盖高频名、LLM 处理长尾并给置信度；低置信度 30 个人工抽查 = 金标集。
+4. 三个质量数（PLAN_V2 §4）→ `docs/cards/data_card_edgar_v1.md`；过了冻结。时间盒两周。
+5. identity_map 扩到 top-3000（现在只有 1,921 个 key）：用 `raw/company_tickers.json` + 区间核对。
+6. `backtest/keyed.py` 成为唯一多空实现、`sort.long_short` 变薄包装（跑 `tests/backtest` 15 分钟确认逐位一致）。
+
+已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
