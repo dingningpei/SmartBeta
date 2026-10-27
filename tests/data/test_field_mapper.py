@@ -100,3 +100,11 @@ def test_accepted_rows_extend_edgar_fields():
     cogs = ev[ev.field == "cogs"]
     assert list(cogs.value) == [400.0] and cogs.concept.iloc[0] == "FoodAndBeverageCostOfSales"
     assert ef.company_events(company(), cal)[lambda d: d.field == "cogs"].empty
+
+
+def test_report_period_ignores_a_stray_forward_dated_fact():
+    cf = company()
+    cf["facts"]["us-gaap"]["PurchaseObligationDueInNextTwelveMonths"] = {
+        "label": "x", "description": "d", "units": {"USD": [_f(1.0, "2021-12-31", "2021-02-20", "2021-01-01")]}}
+    cov, _ = fm.scan_company(cf)
+    assert cov["report_end"].eq(pd.Timestamp("2020-12-31")).all()

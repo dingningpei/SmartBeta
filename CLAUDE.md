@@ -37,7 +37,7 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 
 ```bash
 .venv/bin/python -m smart_beta.panel.build --jobs 6                         # 建 Panel（约 1 分钟）
-.venv/bin/pytest tests/expr tests/panel tests/atlas -q                       # 快测试
+.venv/bin/python -m pytest tests/data tests/expr tests/panel tests/atlas -q   # 快测试（裸 .venv/bin/pytest 收集 tests/atlas 会报 No module named 'tests'）
 .venv/bin/pytest tests/backtest tests/search -q                              # realdata，约 15 分钟
 .venv/bin/python -m smart_beta.atlas.run --panel ../data_store/panel/<id> --out ../data_store/atlas/<name> --null 1000 --families
 ```
@@ -46,6 +46,8 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 
 阶段 0 已做：legacy/confirm 移出树（archive/legacy, v1-legacy-final）；仓库外副本与旧 atlas 已删；`c4m1e_runs` → `data_store/campaign4/`；
 `data/sources/edgar_companyfacts.py` 写好（抓取只能在 Mac 上跑，VM/云容器连不到 sec.gov）。
+2026-10-27：第 2 步 `data/sources/edgar_fields.py`（aa26b7f）与第 3 步 `agents/field_mapper.py`（868826d）已写好，在 6 家 probe 样本上测过；
+等 `edgar_fundamentals/` 落盘后跑全量 build / scan / classify（classify 需 `ANTHROPIC_API_KEY`），用法见两个模块的 docstring。
 
 下一步按顺序：
 1. **Mac 上抓取**（约 10 分钟）：

@@ -458,6 +458,9 @@ def market_cap_table(events: pd.DataFrame, prices_dir: str | Path, assignment: p
     """Daily (date, key, shares, shares_asof, close, mcap, shared_cik) for every key with shares."""
     tick = dict(zip(assignment["security_key"], assignment["ticker"]))
     shared = shared_cik_keys(identity)
+    mapped = identity[identity["status"] == "MAPPED"]
+    span = {k: (pd.Timestamp(str(s)), pd.Timestamp(str(e)))
+            for k, s, e in zip(mapped["security_key"], mapped["interval_start"], mapped["interval_end"])}
     sh = events[events["field"] == "shares"]
     parts = []
     for key, g in sh.groupby("key", sort=True):
@@ -465,9 +468,9 @@ def market_cap_table(events: pd.DataFrame, prices_dir: str | Path, assignment: p
         p = Path(prices_dir) / f"{t}.json.gz" if t else None
         if p is None or not p.exists():
             continue
-        start = pd.Timestamp(key.rsplit(":", 1)[-1])      # listing start encoded in the key
+        start, end = span.get(key, (pd.Timestamp(key.rsplit(":", 1)[-1]), pd.Timestamp.max))
         px = read_close_split(p)
-        mc = market_cap(g, px[px["date"] >= start])
+        mc = market_cap(g, px[(px["date"] >= start) & (px["date"] <= end)])   # identity interval only
         if mc.empty:
             continue
         mc.insert(1, "key", key)

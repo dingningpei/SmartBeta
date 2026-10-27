@@ -110,8 +110,13 @@ def scan_company(cf: dict, concepts: pd.DataFrame | None = None) -> tuple[pd.Dat
     if df.empty:
         return pd.DataFrame(), pd.DataFrame()
     days_all = (df["end"] - df["start"]).dt.days + 1
-    # report period: latest end among ~12-month durations (USD instants can carry subsequent-event dates)
-    rep = df[days_all.between(350, 380)].groupby("accn").agg(report_end=("end", "max"), report_filed=("filed", "min"))
+    # report period: latest end among ~12-month durations carried by at least half as many facts as
+    # the best-populated end (a 10-K has ~equal counts for 3 years; a stray forward-dated fact has few)
+    yr = df[days_all.between(350, 380)]
+    n = yr.groupby(["accn", "end"]).size().rename("n").reset_index()
+    n = n[n["n"] >= 0.5 * n.groupby("accn")["n"].transform("max")]
+    rep = n.groupby("accn")["end"].max().rename("report_end").to_frame()
+    rep["report_filed"] = df.groupby("accn")["filed"].min()
     df = df.join(rep, on="accn", how="inner")
     at_end = df[df["end"] == df["report_end"]]
     days = (at_end["end"] - at_end["start"]).dt.days + 1
