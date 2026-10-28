@@ -182,6 +182,7 @@
   - **eligibility_v1：** `derived/eligibility_v1/eligibility.parquet`（`smart_beta/data/eligibility.py`，SHA-256 `da2d4eb5…`）。
     - 每个月末都有：普通股标记、主股类、公司市值、63 日成交额中位数。
     - 每月主股类有 3,021–3,897 个。
+  - **eligibility_v1_1**（2026-10-28，下游读这个）：`derived/eligibility_v1_1/eligibility.parquet`（SHA-256 `63f4a33a…`，git 6fc13d2），在 v1 上加 ADS 比例修正，见下面披露第 2 条；FF 复现在 `eligibility_v1_1/qc/qc.json`。
 - **普通股判定（用户 2026-10-27/28 决定）：** 一个 key 算普通股，要同时满足：
   - identity 是 MAPPED，即 CIK 在 key 的区间内申报过 10-K/10-Q；
   - 当月末有市值；
@@ -232,7 +233,7 @@
    上市不满约 32 个交易日的行没有 dv63，这项检查跳过它们，直接算作普通股。
 2. **ADS 换算（用户 2026-10-28 决定：人工比例表，已在 `eligibility_v1_1` 修正）：** 申报 10-K 但在美国以 ADS 交易的公司，dei 股数是普通股股数，Tiingo 的价格却是 ADS 价格，市值会高估一个 ADS 比例。
    - 自动检测不可用：Tiingo 的 `isADR` 也把 ENB、CP、MELI、SHOP、APTV 标成 ADR；市值 ÷ `EntityPublicFloat` 会同时挑出控股股东持股高（SCCO、CNA、IEP）和流通市值报错千倍（DUK、EA）的公司。
-   - 候选：EDGAR 全文检索 2015 年起提到 ADS 的 10-K，与 eligibility 主股类取交集（367 个 CIK），再取市值 ÷ 公众流通市值 > 2.5 的，得到 28 家；逐家读 10-K 封面第 12(b) 条。
+   - 候选：EDGAR 全文检索 2015 年起提到 ADS 的 10-K，与 eligibility 主股类取交集（367 个 CIK），再取市值 ÷ 公众流通市值 > 2.5 的，得到 55 家；去掉明显不是 ADS 的银行、REIT 和控股公司后，逐家读了 28 家的 10-K 封面第 12(b) 条。
    - 比例表 `smart_beta/data/ads_ratios.csv`，共 14 个 key、16 行，每行带确认用的 10-K accession。`eligibility.py` 把这些 key 的市值除以比例，再算 `company_mcap` 和换手率检查。fields_v1_1 本身不改。
 
      | key | 比例 | 适用的股数 | 修正前最高排名 → 修正后 |
@@ -250,7 +251,8 @@
      | AKTX、SCNI、QNRX、AMBO | 100 和 2,000 / 400 / 35 / 20 | 见表 | 都在 1,250 名之后 |
 
    - **比例按股数的截止日期选，不按定价日期。** Tiingo 把 ADS 比例变更记成拆股，fields 会把旧股数按这个拆股折算，所以旧股数在下一次申报前已经是 ADS 单位。WA 股数的拆股基准是申报日，所以 AMRN 的起点是 2025-03-31（5 月申报）。
-   - **核对：** 修正后公司市值 ÷ 公众流通市值，ZLAB、GWPH、DBVT、AMRN 在 0.8–1.1，其余在 1–2.6（ONC 早年 2.6，内部人持股高）；修正后月度市值没有新增 3 倍以上的跳变。FF 复现：HML 0.963、RMW 0.878、CMA 0.814（v1 eligibility 为 0.962 / 0.873 / 0.808）；变了 45 个主股类月度行，主要是 AKTX、SCNI 不再判为市值可疑。
+   - **核对：** 修正后公司市值 ÷ 公众流通市值，ZLAB、GWPH、DBVT、AMRN 在 0.8–1.1，其余在 1–2.6（ONC 早年 2.6，推测是内部人持股高）。
+     除 AKTX 外没有新增 3 倍以上的月度跳变。AKTX 2026-03-31 之后未核实的股数现在挨着已修正的股数，2026-05 跳了约 24 万倍；这几行仍判市值可疑。FF 复现：HML 0.963、RMW 0.878、CMA 0.814（v1 eligibility 为 0.962 / 0.873 / 0.808）；变了 45 个主股类月度行，主要是 AKTX、SCNI 不再判为市值可疑。
    - **没有放进表的：**
      - CMMB：dei 股数在普通股单位和 ADS 单位之间来回换（1.1e7 ↔ 2.2e8），一个比例修不对；
      - NEUP：2024-12 一个月，Tiingo 记了两次 1/12 拆股，和换股比例对不上；
