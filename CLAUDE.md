@@ -53,6 +53,10 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 第 4 步 data card 已出（`docs/cards/data_card_edgar_v1.md`，`smart_beta/data/qc.py edgar`）。用户 2026-10-27 批准加第 11 个科目营业利润，
 RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30 必需科目一致率 92.4%，HML 0.94、RMW 0.85、CMA 0.84，**fields_v1 已冻结**
 （manifest git_head a357c2b）。另发现 v1 universe 把 WMT、V、GOOG 等判为非普通股排除，已开单独会话处理。
+2026-10-28：第 5 步完成。`data/identity.py` 把全部 10,353 个 key 映射到 CIK（`derived/identity_v2`，MAPPED 5,949）；
+`data/eligibility.py` 生成每月普通股与主股类表（`derived/eligibility_v1`，每 CIK 一个 key，排除 SPAC 和市值可疑的公司，每月 3,021–3,897 个主股类）；
+**fields_v1_1 已冻结**（规则同 v1，5,375 个 CIK；道指 30 一致率 92.1%，HML 0.96、RMW 0.87、CMA 0.81，FF 断点改为 6 月市值前 1000 名），见 data card §6。
+下游 universe（top-3000 + 流动性下限，D-8）读 `eligibility.parquet` 的 `primary` 和 `company_mcap`。
 
 下一步按顺序：
 1. **Mac 上抓取**（约 10 分钟）：
