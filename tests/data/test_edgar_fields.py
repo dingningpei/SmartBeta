@@ -234,3 +234,10 @@ def test_aapl_sample_matches_reported_figures():
     assert v[("net_income", pd.Timestamp("2019-09-28"))] == 55_256e6
     assert v[("cfo", pd.Timestamp("2021-09-25"))] == 104_038e6
     assert v[("revenue", pd.Timestamp("2021-12-25"))] == 378_323e6            # TTM at Q1 FY2022
+
+
+def test_operating_income_is_ttm_and_exempt_from_scale_check():
+    oi = [fact(v, end, filed, start=start, form="10-K") for v, start, end, filed in (
+        (-2e6, "2018-01-01", "2018-12-31", "2019-02-20"), (3e9, "2019-01-01", "2019-12-31", "2020-02-20"))]
+    ev = events(cf(OperatingIncomeLoss=oi), "operating_income")
+    assert list(ev.value) == [-2e6, 3e9] and set(ev.method) == {"FY"}

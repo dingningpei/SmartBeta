@@ -1,4 +1,4 @@
-"""EDGAR companyfacts archive -> point-in-time fundamentals (the ten base fields + market cap).
+"""EDGAR companyfacts archive -> point-in-time fundamentals (eleven base fields + market cap).
 
 One point-in-time rule (PLAN_V2 D-5, CLAUDE.md §5 step 2):
 
@@ -122,6 +122,9 @@ FIELDS: dict[str, FieldSpec] = {f.name: f for f in (
         ("us-gaap", "NetCashProvidedByUsedInOperatingActivities"),
         ("us-gaap", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
     ), "Net cash provided by (used in) operating activities."),
+    FieldSpec("operating_income", "flow", "USD", (
+        ("us-gaap", "OperatingIncomeLoss"),
+    ), "Operating income (loss) as reported: revenue less all operating expenses, before interest and tax."),
     FieldSpec("total_assets", "stock", "USD", (
         ("us-gaap", "Assets"),
     ), "Total assets at the balance-sheet date."),

@@ -10,7 +10,7 @@ where the rules leave gaps and proposes extra concepts:
    passes a broad keyword filter become candidates.  Candidates are aggregated per concept
    across companies (concept names are shared by every filer, so the map is global).
 2. **classify** the candidates.  The LLM sees only the concept name, its taxonomy label and
-   description, the period type and the ten field definitions: no company, ticker, value,
+   description, the period type and the field definitions: no company, ticker, value,
    date or return (CLAUDE.md §3.6).  It returns a field or ``none``, a confidence and a reason.
 3. **map** = ``edgar_field_map.json`` (in the repo, next to edgar_fields.py).  A row is
    ``accepted`` when a human verdict says so, or when the LLM gives a field with confidence
@@ -64,6 +64,7 @@ KEYWORDS: dict[str, re.Pattern] = {
     "interest_expense": re.compile(r"interest", re.I),
     "net_income": re.compile(r"net ?income|profit ?loss|net ?earnings|net ?loss", re.I),
     "cfo": re.compile(r"operating ?activities", re.I),
+    "operating_income": re.compile(r"operating ?(income|profit|loss)|income ?from ?operations", re.I),
     "total_assets": re.compile(r"assets", re.I),
     "equity": re.compile(r"equity", re.I),
     "lt_debt": re.compile(r"debt|borrowing|notes ?payable", re.I),

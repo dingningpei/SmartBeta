@@ -37,7 +37,7 @@ from smart_beta.data.sources.edgar_fields import FIELDS, _latest, asof_matrix
 
 TIINGO_CODES = {"revenue": "revenue", "cogs": "costRev", "sga": "sga", "interest_expense": "intexp",
                 "net_income": "netinc", "cfo": "ncfo", "total_assets": "totalAssets", "equity": "equity",
-                "shares": "sharesBasic", "lt_debt": "debtNonCurrent"}
+                "shares": "sharesBasic", "lt_debt": "debtNonCurrent", "operating_income": "opinc"}
 
 
 def tiingo_annual(path: str | Path) -> pd.DataFrame:
@@ -114,8 +114,10 @@ def month_end_mcap(mcap: pd.DataFrame) -> pd.DataFrame:
 def june_characteristics(events: pd.DataFrame, me: pd.DataFrame, year: int, profit: str = "op") -> pd.DataFrame:
     """Point-in-time FF characteristics at the end of June ``year`` for keys with a June market cap.
 
-    ``profit="op"`` is FF operating profitability (revenue - cogs - sga - interest, at least one
-    cost present) / book equity; ``"roe"`` (net income / book equity) is a diagnostic only.
+    ``profit="op"`` is operating profitability (reported operating income - interest expense) /
+    book equity (user decision 2026-10-27; interest missing counts as 0).  Diagnostics only:
+    ``"op_costs"`` is FF's line-item form (revenue - cogs - sga - interest, at least one cost
+    present), which our cost lines rebuild poorly (no R&D field); ``"roe"`` is net income / BE.
     """
     june = pd.Period(f"{year}-06", "M")
     asof = np.array([np.datetime64(f"{year}-06-30")])
@@ -130,8 +132,11 @@ def june_characteristics(events: pd.DataFrame, me: pd.DataFrame, year: int, prof
     be, ta, ta_ly = v("equity"), v("total_assets"), v("total_assets", asof_ly)
     rev = v("revenue")
     costs = pd.concat([v("cogs"), v("sga"), v("interest_expense")], axis=1)
-    op = (rev - costs.fillna(0).sum(axis=1)).where(costs.notna().any(axis=1) & rev.notna()) / be
-    if profit == "roe":
+    if profit == "op":
+        op = (v("operating_income") - v("interest_expense").fillna(0)) / be
+    elif profit == "op_costs":
+        op = (rev - costs.fillna(0).sum(axis=1)).where(costs.notna().any(axis=1) & rev.notna()) / be
+    else:
         op = v("net_income") / be
     return pd.DataFrame({"size": size, "bm": be / dec.reindex(keys), "op": op, "inv": ta / ta_ly - 1,
                          "be": be})
@@ -250,9 +255,10 @@ def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob:
         res["ff"][label] = {"months": [str(j.index.min()), str(j.index.max())], "n": len(j),
                             **{f: {"r": float(j[f].corr(j[f + "_ff"])), "mean_ours": float(j[f].mean()),
                                    "mean_ff": float(j[f + "_ff"].mean())} for f in ("HML", "RMW", "CMA")}}
-        roe = ff_factors(ev, me, rets, years, exclude=excl, profit="roe")[["RMW"]].dropna().join(
-            ff[["RMW"]], rsuffix="_ff", how="inner")
-        res["ff"][label]["diagnostic_RMW_roe_r"] = float(roe["RMW"].corr(roe["RMW_ff"]))
+        for prof in ("op_costs", "roe"):
+            d = ff_factors(ev, me, rets, years, exclude=excl, profit=prof)[["RMW"]].dropna().join(
+                ff[["RMW"]], rsuffix="_ff", how="inner")
+            res["ff"][label][f"diagnostic_RMW_{prof}_r"] = float(d["RMW"].corr(d["RMW_ff"]))
 
     cs = coverage_staleness(ev, me)
     res["coverage"] = cs.round(4).to_dict("records")
