@@ -56,10 +56,11 @@ RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30
 2026-10-28：第 5 步完成。`data/identity.py` 把全部 10,353 个 key 映射到 CIK（`derived/identity_v2`，MAPPED 5,949）；
 `data/eligibility.py` 生成每月普通股与主股类表（`derived/eligibility_v1`，每 CIK 一个 key，排除 SPAC 和市值可疑的公司，每月 3,021–3,897 个主股类）；
 **fields_v1_1 已冻结**（规则同 v1，5,375 个 CIK；道指 30 一致率 92.1%，HML 0.96、RMW 0.87、CMA 0.81，FF 断点改为 6 月市值前 1000 名），见 data card §6。
-下游 universe（top-3000 + 流动性下限，D-8）读 `eligibility.parquet` 的 `primary` 和 `company_mcap`。
+下游 universe（top-3000 + 流动性下限，D-8）读 `eligibility_v1_1/eligibility.parquet` 的 `primary` 和 `company_mcap`。
 第 6 步完成：`backtest/keyed.long_short_masked` 是唯一的多空实现，`sort.long_short` 是薄包装；旧循环冻结在 `tests/backtest/reference_sort.py`，
 两个入口对它逐位一致（`tests/backtest` + `tests/search` 25 个全过，含 C3 legacy 等价和 M1e 回放）。阶段 0 的 6 步全部完成。
-待用户定：ADS 比例的处理（data card §6 披露第 2 条：ONC、ZLAB、GWPH）。
+ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个 key，`eligibility.py` 按股数截止日期把市值除以比例，
+输出 `derived/eligibility_v1_1`（下游改读这个；v1 保留作记录），披露见 data card §6 第 2 条。
 
 下一步按顺序：
 1. **Mac 上抓取**（约 10 分钟）：

@@ -7,6 +7,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from smart_beta.data import eligibility as el
 from smart_beta.data import identity as ident
@@ -86,3 +87,22 @@ def test_eligibility_flags_implausible_mcap(tmp_path):
     bad = el.eligibility(idm, pd.DataFrame({"date": dates, "key": "K", "mcap": [8e11]}), {"K": "HM"}, tmp_path, dates)
     assert bool(ok.common[0]) and bool(ok.primary[0])                  # turnover 3e4 / 8e8 = 3.75e-5
     assert bool(bad.mcap_suspect[0]) and not bool(bad.common[0]) and not bool(bad.primary[0])
+
+
+def test_eligibility_ads_ratio_by_share_count_asof(tmp_path):
+    dates = pd.DatetimeIndex(["2020-01-31", "2020-02-28", "2020-03-31"])
+    idm = pd.DataFrame({"security_key": ["K_ADS", "K_ORD"], "cik": pd.array([1, 2], "Int64"), "status": "MAPPED",
+                        "is_spac": [False, False]})
+    # K_ADS: the January count predates the ratio change, February and March counts are in new units
+    mcap = pd.DataFrame({"date": list(dates) * 2, "key": ["K_ADS"] * 3 + ["K_ORD"] * 3, "mcap": [100.0, 1000.0, 1000.0, 50.0, 50.0, 50.0],
+                         "shares_asof": pd.to_datetime(["2019-12-31", "2020-02-15", "2020-03-15"] * 2)})
+    path = tmp_path / "ads.csv"
+    path.write_text("# test\nkey,ratio,start,end,source,note\nK_ADS,10,2020-02-01,,x,y\nK_ORD,1,,,x,ratio-1 row is a no-op\n")
+    e = el.eligibility(idm, mcap, {}, tmp_path, dates, el.read_ads(path)).set_index(["key", "date"])
+    np.testing.assert_allclose(e.loc["K_ADS", "ads_ratio"], [1.0, 10.0, 10.0])
+    np.testing.assert_allclose(e.loc["K_ADS", "mcap"], [100.0, 100.0, 100.0])
+    np.testing.assert_allclose(e.loc["K_ADS", "company_mcap"], [100.0, 100.0, 100.0])
+    np.testing.assert_allclose(e.loc["K_ORD", "mcap"], [50.0, 50.0, 50.0])
+    path.write_text("key,ratio,start,end,source,note\nK_ADS,10,2020-02-01,,x,y\nK_ADS,5,2020-03-01,,x,overlap\n")
+    with pytest.raises(ValueError, match="overlapping"):
+        el.eligibility(idm, mcap, {}, tmp_path, dates, el.read_ads(path))

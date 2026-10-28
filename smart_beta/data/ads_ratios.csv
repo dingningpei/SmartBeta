@@ -1,0 +1,22 @@
+# ADS ratio table for eligibility.py (user decision 2026-10-28).  ratio = ordinary shares per ADS, read off
+# the 10-K cover (Section 12(b) line) of the filing in `source`.  start / end bound the fields `shares_asof`
+# of the share counts the ratio applies to (empty = open); they are set against the share count's split
+# base (dei cover date, or `filed` for WA counts) so that Tiingo's booking of an ADS ratio change as a split
+# is not counted twice.  Only hand-verified rows; candidates left out are listed in data card §6.
+key,ratio,start,end,source,note
+TIINGO:ONC:2016-02-03,13,,,10-K 2016-03-30 0001104659-16-108727; 10-K 2026-02-26 0001628280-26-011946,BeiGene / BeOne; 13 on every cover 2016-2026
+TIINGO:GWPH:2013-05-01,12,,,10-K 2018-11-29 0001564590-18-030224,GW Pharmaceuticals; 10-K filer from FY2018
+TIINGO:VRNA:2017-04-27,8,,,10-K 2021-02-25 0001657312-21-000004,Verona Pharma; 8 on every cover 2021-2025
+TIINGO:ZLAB:2017-09-20,10,2022-06-30,,10-K 2022-03-01 0001193125-22-061312 (1); 10-K 2023-03-01 0001628280-23-005832 (10),Zai Lab; ratio 1 before the 2022 subdivision (ordinary x10 / ADS unchanged / no Tiingo split); first count in new units is WA 2022-06-30
+TIINGO:MIXT:2013-08-09,25,,,10-K 2020-07-23 0001628280-20-010583,MiX Telematics; 25 on every cover 2020-2023
+TIINGO:MREO:2019-04-24,5,,,10-K 2024-03-27 0000950170-24-037348,Mereo BioPharma
+TIINGO:SLN:2020-09-08,3,,,10-K 2025-02-27 0000950170-25-029129,Silence Therapeutics
+TIINGO:GPCR:2023-02-03,3,,,10-K 2023-03-30 0001558370-23-005141,Structure Therapeutics
+TIINGO:DBVT:2014-10-22,0.5,,2024-06-06,10-K 2024-03-07 0001193125-24-062357,DBV Technologies; ADS = one-half ordinary share until the 2024-06-07 change (Tiingo split 0.5)
+TIINGO:DBVT:2014-10-22,5,2024-11-29,,10-K 2025-04-11 0001613780-25-000006,DBV Technologies; 5 from the 2024-11-29 change (Tiingo split 0.2); counts between the two changes are ratio 1
+TIINGO:AMRN:1993-04-05,20,2025-03-31,,10-K 2025-03-12 0000950170-25-037620 (1); 10-K 2026-03-02 0001193125-26-085818 (20),Amarin; 1 -> 20 on 2025-04-11 (Tiingo split 0.05); first count with split base after it is WA 2025-03-31 (filed 2025-05-07)
+TIINGO:AKTX:2015-09-21,100,2015-11-16,2016-05-12,10-K 2016-03-23 0001144204-16-089697,Akari; 20-F filer 2017-2023; the 2015-08-12 count is pre-merger Celsus and is left as is
+TIINGO:AKTX:2015-09-21,2000,2024-03-29,2026-03-01,10-K 2024-03-29 0000950170-24-038661; 10-K 2025-04-15 0000950170-25-054278,Akari; counts after the 2026-03-31 ratio change (Tiingo split 0.025) are unverified and left as is
+TIINGO:SCNI:2015-05-12,400,2023-03-31,2024-05-20,10-K 2023-04-17 0001213900-23-030228,Scinai Immunotherapeutics
+TIINGO:QNRX:2016-07-29,35,2025-04-09,,10-K 2026-03-26 0001104659-26-035251,Quoin; 5000 (2023) -> 1 (2024-2025) -> 35 from 2025-04-09 (Tiingo split 1/35)
+TIINGO:AMBO:2018-06-01,20,2025-12-31,,10-K 2026-02-13 0001213900-26-016592,Ambow Education; 20 Class A ordinary per ADS; 10-K filer from FY2025
