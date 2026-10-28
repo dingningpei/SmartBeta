@@ -2,7 +2,8 @@
 archive.  Building the point-in-time field table from the archive is in ``edgar_fields.py``.
 
 Fetch is resumable and append-only: every response body is stored gzipped under
-``<out>/raw/{companyfacts,submissions}/CIK##########.json.gz`` and one line per request is
+``<out>/raw/{companyfacts,submissions}/CIK##########.json.gz`` (submissions history pages,
+``filings.files``, under ``raw/submissions/files/<name>.gz``) and one line per request is
 appended to ``<out>/manifest.jsonl`` (status, bytes, sha256, elapsed, fetched_utc).  A CIK whose
 file exists with a 200 line in the manifest is skipped, so an interrupted run just continues.
 
@@ -15,6 +16,13 @@ Usage (from main/, on the Mac):
     SEC_CONTACT="name email" .venv/bin/python -m smart_beta.data.sources.edgar_companyfacts fetch \
         --identity ../data_store/discovery_dataset_v1/derived/edgar-*/identity_map.parquet \
         --out ../data_store/edgar_fundamentals [--limit 20] [--statuses MAPPED]
+
+    # an explicit CIK list (JSON array), e.g. from smart_beta.data.identity candidates
+    SEC_CONTACT=... .venv/bin/python -m smart_beta.data.sources.edgar_companyfacts fetch \
+        --ciks ciks.json --kinds submissions --out ../data_store/edgar_fundamentals --no-tickers
+
+    # older filing pages advertised by every stored submissions file
+    SEC_CONTACT=... .venv/bin/python -m smart_beta.data.sources.edgar_companyfacts pages --out ../data_store/edgar_fundamentals
 
     .venv/bin/python -m smart_beta.data.sources.edgar_companyfacts status --out ../data_store/edgar_fundamentals
 """
@@ -134,6 +142,44 @@ def fetch(out: Path, ciks: list[int], contact: str, *, kinds=KINDS, limit: int |
     return 0 if bad == 0 else 1
 
 
+def fetch_pages(out: Path, contact: str) -> int:
+    """Fetch the ``filings.files`` history pages of every stored submissions file (skip existing)."""
+    ua = f"{UA_PREFIX} {contact}"
+    pdir = out / "raw" / "submissions" / "files"
+    pdir.mkdir(parents=True, exist_ok=True)
+    names = []
+    for p in sorted((out / "raw" / "submissions").glob("CIK*.json.gz")):
+        with gzip.open(p, "rt") as f:
+            names += [e["name"] for e in json.load(f).get("filings", {}).get("files", []) if e.get("name")]
+    todo = [n for n in sorted(set(names)) if not (pdir / f"{n}.gz").exists()]
+    print(f"{len(set(names))} pages advertised, {len(todo)} to fetch", flush=True)
+    bad, last = 0, 0.0
+    with (out / "manifest.jsonl").open("a") as mf:
+        for i, name in enumerate(todo, 1):
+            wait = MIN_INTERVAL_S - (time.time() - last)
+            if wait > 0:
+                time.sleep(wait)
+            t0 = time.time()
+            status, body = _get(f"{BASE}/submissions/{name}", ua)
+            last = time.time()
+            if status == 200:
+                with gzip.open(pdir / f"{name}.gz", "wb") as f:
+                    f.write(body)
+            else:
+                bad += 1
+            mf.write(json.dumps({"kind": "submissions_page", "name": name, "http_status": status, "bytes": len(body),
+                                 "sha256": hashlib.sha256(body).hexdigest(), "elapsed_s": round(last - t0, 2),
+                                 "fetched_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n")
+            mf.flush()
+            if i % 100 == 0 or status != 200:
+                print(f"[{i}/{len(todo)}] {name} {status}", flush=True)
+            if status in (403, 429):
+                print("rate-limited / forbidden by SEC; sleeping 60 s", flush=True)
+                time.sleep(60)
+    print(f"done: {len(todo)} pages, {bad} not 200")
+    return 0 if bad == 0 else 1
+
+
 def status(out: Path) -> None:
     done = load_done(out)
     for k in KINDS:
@@ -148,13 +194,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")
-    f.add_argument("--identity", required=True, help="glob of identity_map.parquet")
+    src = f.add_mutually_exclusive_group(required=True)
+    src.add_argument("--identity", help="glob of identity_map.parquet")
+    src.add_argument("--ciks", help="JSON file with a list of CIKs")
+    f.add_argument("--kinds", default=",".join(KINDS), help="comma-separated subset of companyfacts,submissions")
     f.add_argument("--out", required=True)
     f.add_argument("--statuses", default="MAPPED", help="comma-separated identity statuses to include")
     f.add_argument("--limit", type=int, default=None, help="max requests this run (smoke test)")
     f.add_argument("--no-tickers", action="store_true")
     s = sub.add_parser("status")
     s.add_argument("--out", required=True)
+    pg = sub.add_parser("pages")
+    pg.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     out = Path(a.out)
     if a.cmd == "status":
@@ -164,8 +215,15 @@ def main(argv: list[str] | None = None) -> int:
     if not contact:
         print("SEC_CONTACT is not set; refusing (SEC fair-access policy needs a contact in the User-Agent).", file=sys.stderr)
         return 2
-    ciks = ciks_from_identity(a.identity, tuple(x.strip() for x in a.statuses.split(",")))
-    return fetch(out, ciks, contact, limit=a.limit, tickers=not a.no_tickers)
+    if a.cmd == "pages":
+        return fetch_pages(out, contact)
+    ciks = (sorted({int(c) for c in json.loads(Path(a.ciks).read_text())}) if a.ciks
+            else ciks_from_identity(a.identity, tuple(x.strip() for x in a.statuses.split(","))))
+    kinds = tuple(k.strip() for k in a.kinds.split(",") if k.strip())
+    if not set(kinds) <= set(KINDS):
+        print(f"unknown kinds {kinds}", file=sys.stderr)
+        return 2
+    return fetch(out, ciks, contact, kinds=kinds, limit=a.limit, tickers=not a.no_tickers)
 
 
 if __name__ == "__main__":
