@@ -4,8 +4,10 @@
    DOW 30 statements (free tier, ~3 fiscal years).  Agreement = |ours / theirs - 1| <= tolerance.
 2. **HML / RMW / CMA replication.**  Fama-French 2x3 value-weighted factors built from
    ``fields_v1`` (point-in-time as-of values at the end of June, held July..June) on the keys
-   that have a market cap, correlated with the Ken French monthly series.  Breakpoints are the
-   sample's own (median size; 30/70 characteristic percentiles), not NYSE.
+   that have a market cap, correlated with the Ken French monthly series.  Breakpoints (median
+   size; 30/70 characteristic percentiles) are computed on the 1,000 largest June market caps,
+   an NYSE-breakpoint proxy (user decision 2026-10-28, once the universe grew to 3,000+ names);
+   the sample's own breakpoints stay as a diagnostic.
 3. **Coverage and staleness.**  Per field and year, the share of keys with a market cap that
    have a value; the age of the value in force (date - period end).
 
@@ -142,20 +144,27 @@ def june_characteristics(events: pd.DataFrame, me: pd.DataFrame, year: int, prof
                          "be": be})
 
 
+BREAKPOINT_TOP = 1000
+
+
 def ff_factors(events: pd.DataFrame, me: pd.DataFrame, rets: pd.DataFrame, years: range,
-               exclude: set[str] = frozenset(), profit: str = "op") -> pd.DataFrame:
-    """Monthly HML, RMW, CMA (decimal) for holding months July ``year`` .. June ``year+1``."""
+               exclude: set[str] = frozenset(), profit: str = "op", bp_top: int | None = BREAKPOINT_TOP) -> pd.DataFrame:
+    """Monthly HML, RMW, CMA (decimal) for holding months July ``year`` .. June ``year+1``.
+
+    Breakpoints come from the ``bp_top`` largest June sizes (``None``: every name).
+    """
     rets = rets.set_index(["month", "key"])["ret"]
     lag_me = me.assign(month=me["month"] + 1).set_index(["month", "key"])["me"]
     out = []
     for y in years:
         ch = june_characteristics(events, me, y, profit).drop(index=list(exclude), errors="ignore")
-        big = ch["size"] > ch["size"].median()
+        bp = ch.nlargest(bp_top, "size").index if bp_top else ch.index
+        big = ch["size"] > ch.loc[bp, "size"].median()
         legs = {}
         for name, col, need_be in (("HML", "bm", True), ("RMW", "op", True), ("CMA", "inv", False)):
             c = ch[col].where(ch["be"] > 0) if need_be else ch[col]
             c = c.dropna()
-            lo, hi = c.quantile([0.3, 0.7])
+            lo, hi = c[c.index.isin(bp)].quantile([0.3, 0.7])
             groups = {"lo": c.index[c <= lo], "hi": c.index[c >= hi]}
             legs[name] = {(g, b): [k for k in idx if big.get(k) == b] for g, idx in groups.items() for b in (True, False)}
         for m in pd.period_range(f"{y}-07", f"{y + 1}-06", freq="M"):
@@ -213,8 +222,15 @@ def coverage_staleness(events: pd.DataFrame, me: pd.DataFrame, top: int = 1000) 
 # --------------------------------------------------------------------------- run
 
 
+def eligible_me(path: str | Path) -> pd.DataFrame:
+    """(month, key) -> company market cap of the primary common key (``eligibility.py``)."""
+    e = pd.read_parquet(path, columns=["date", "key", "company_mcap", "primary"])
+    e = e[e["primary"]].dropna(subset=["company_mcap"])
+    return pd.DataFrame({"month": e["date"].dt.to_period("M"), "key": e["key"], "me": e["company_mcap"]})
+
+
 def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob: str, french: str,
-              tiingo: str, out: str | None) -> dict:
+              tiingo: str, out: str | None, eligibility: str | None = None) -> dict:
     fdir = Path(fields_dir)
     ev = pd.read_parquet(fdir / "events.parquet")
     mc = pd.read_parquet(fdir / "mcap.parquet", columns=["date", "key", "mcap"])
@@ -243,7 +259,10 @@ def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob:
                              .sort_values("rel_err", ascending=False).head(40).to_dict("records"),
     }
 
-    me = month_end_mcap(mc)
+    # FF and coverage universe: with an eligibility table, the primary common keys at company
+    # market cap (one key per CIK, no SPACs or implausible caps); otherwise every key with a mcap
+    me = eligible_me(eligibility) if eligibility else month_end_mcap(mc)
+    res["universe"] = "eligibility primary keys" if eligibility else "all keys with mcap"
     rets = monthly_returns(prices, key_ticker)
     years = range(int(me["month"].min().year) + 1, int(me["month"].max().year) + 1)
     ff = read_french(french)
@@ -259,6 +278,10 @@ def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob:
             d = ff_factors(ev, me, rets, years, exclude=excl, profit=prof)[["RMW"]].dropna().join(
                 ff[["RMW"]], rsuffix="_ff", how="inner")
             res["ff"][label][f"diagnostic_RMW_{prof}_r"] = float(d["RMW"].corr(d["RMW_ff"]))
+        own = ff_factors(ev, me, rets, years, exclude=excl, bp_top=None).dropna().join(
+            ff[["HML", "RMW", "CMA"]], rsuffix="_ff", how="inner")
+        res["ff"][label]["diagnostic_own_breakpoints_r"] = {f: float(own[f].corr(own[f + "_ff"]))
+                                                           for f in ("HML", "RMW", "CMA")}
 
     cs = coverage_staleness(ev, me)
     res["coverage"] = cs.round(4).to_dict("records")
@@ -273,9 +296,10 @@ def main(argv: list[str] | None = None) -> int:
     e = sub.add_parser("edgar")
     for a in ("fields", "prices", "assignment", "identity", "french", "tiingo"):
         e.add_argument(f"--{a}", required=True)
+    e.add_argument("--eligibility", default=None, help="eligibility.parquet: restrict FF/coverage to primary keys")
     e.add_argument("--out", default=None)
     a = ap.parse_args(argv)
-    res = run_edgar(a.fields, a.prices, a.assignment, a.identity, a.french, a.tiingo, a.out)
+    res = run_edgar(a.fields, a.prices, a.assignment, a.identity, a.french, a.tiingo, a.out, a.eligibility)
     print(json.dumps({"dow30": {k: v for k, v in res["dow30"].items() if k != "disagreements"},
                       "ff": res["ff"]}, indent=1))
     return 0

@@ -6,7 +6,12 @@ At each month-end session, a key is **common** when:
 * its v2 identity status is ``MAPPED`` (the CIK files 10-K/10-Q over the key's interval);
 * the CIK's current SIC is not 6770 (blank check / SPAC; current SIC only, not point-in-time);
 * the key has a market cap that day in the fields table (EDGAR shares x close), inside its
-  identity interval.
+  identity interval;
+* the company's market cap is plausible: total dollar volume over its classes / company market
+  cap >= ``MIN_TURNOVER`` (1e-5 a day, ~0.25% a year) whenever there is any volume.  Below it
+  the share count is almost surely a filer scale error that started with the company's first
+  filing, which the frozen fields scale check cannot see (``mcap_suspect``; user decision
+  2026-10-28).  Zero-volume rows are left to the liquidity floor.
 
 Among the common keys of one CIK, the one with the highest trailing 63-session median dollar
 volume (unadjusted close x volume, Tiingo raw) is **primary**; the others are not in the
@@ -15,7 +20,7 @@ common keys that day: the share count is company-wide, and when it is expressed 
 units (BRK reports Class A equivalents) only that class's price gives the right value.  The top-3000 cut and the liquidity floor
 (D-6 / D-8) are applied downstream on the primary keys.
 
-Output ``eligibility.parquet``: date, key, cik, mcap, company_mcap, dv63, common, primary.
+Output ``eligibility.parquet``: date, key, cik, mcap, company_mcap, dv63, mcap_suspect, common, primary.
 
 Usage (from main/):
 
@@ -41,6 +46,7 @@ import pandas as pd
 from smart_beta.data.sources.edgar_fields import _git_head, _latest, _sha256, trading_calendar
 
 DV_WINDOW = 63
+MIN_TURNOVER = 1e-5
 
 
 def month_ends(calendar: np.ndarray, start: str = "2015-01-01") -> pd.DatetimeIndex:
@@ -73,13 +79,17 @@ def eligibility(identity: pd.DataFrame, mcap: pd.DataFrame, key_ticker: dict[str
         parts.append(g.assign(dv63=dv.reindex(g["date"]).to_numpy()))
     e = pd.concat(parts, ignore_index=True) if parts else m.assign(dv63=np.nan)
     e["cik"] = e["key"].map(cik)
-    e["common"] = ~e["key"].map(spac)
+    nonspac = ~e["key"].map(spac)
+    grp = [e["date"], e["cik"]]
+    e["company_mcap"] = e["mcap"].where(nonspac).groupby(grp).transform("max")
+    dv_cik = e["dv63"].where(nonspac).groupby(grp).transform("sum")
+    e["mcap_suspect"] = (dv_cik > 0) & (dv_cik / e["company_mcap"] < MIN_TURNOVER)
+    e["common"] = nonspac & ~e["mcap_suspect"]
     rank = (e[e["common"]].assign(_dv=lambda x: x["dv63"].fillna(-1.0))
             .sort_values(["date", "cik", "_dv", "key"], ascending=[True, True, False, True]))
     primary = set(rank.drop_duplicates(["date", "cik"]).set_index(["date", "key"]).index)
     e["primary"] = [(d, k) in primary for d, k in zip(e["date"], e["key"])]
-    e["company_mcap"] = e["mcap"].where(e["common"]).groupby([e["date"], e["cik"]]).transform("max")
-    return e[["date", "key", "cik", "mcap", "company_mcap", "dv63", "common", "primary"]].sort_values(["date", "key"]).reset_index(drop=True)
+    return e[["date", "key", "cik", "mcap", "company_mcap", "dv63", "mcap_suspect", "common", "primary"]].sort_values(["date", "key"]).reset_index(drop=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -102,7 +112,9 @@ def main(argv: list[str] | None = None) -> int:
                       "fields_mcap_sha256": _sha256(Path(a.fields) / "mcap.parquet"), "assignment": asg_path,
                       "prices": a.prices},
            "counts": {"months": len(dates), "rows": len(e), "primary_per_month_min": int(per.min()),
-                      "primary_per_month_max": int(per.max()), "spac_rows": int((~e["common"]).sum()),
+                      "primary_per_month_max": int(per.max()), "spac_rows": int((~e["common"] & ~e["mcap_suspect"]).sum()),
+                      "mcap_suspect_rows": int(e["mcap_suspect"].sum()),
+                      "mcap_suspect_keys": int(e.loc[e["mcap_suspect"], "key"].nunique()),
                       "non_primary_common_rows": int((e["common"] & ~e["primary"]).sum())},
            "sha256": {"eligibility": _sha256(out / "eligibility.parquet")}}
     (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))

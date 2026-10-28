@@ -74,3 +74,15 @@ def test_eligibility_primary_class_and_spac(tmp_path):
     assert jan.loc["K_GOOG", "company_mcap"] == 6.0
     assert not bool(jan.loc["K_SPC", "common"]) and not bool(jan.loc["K_SPC", "primary"])
     np.testing.assert_allclose(jan.loc["K_GOOGL", "dv63"], 3000.0)
+
+
+def test_eligibility_flags_implausible_mcap(tmp_path):
+    dates = pd.DatetimeIndex(["2020-01-31"])
+    days = pd.bdate_range("2019-10-01", "2020-01-31")
+    with gzip.open(tmp_path / "HM.json.gz", "wt") as f:
+        json.dump([{"date": d.strftime("%Y-%m-%d"), "close": 30.0, "volume": 1000} for d in days], f)
+    idm = pd.DataFrame({"security_key": ["K"], "cik": pd.array([1], "Int64"), "status": "MAPPED", "is_spac": [False]})
+    ok = el.eligibility(idm, pd.DataFrame({"date": dates, "key": "K", "mcap": [8e8]}), {"K": "HM"}, tmp_path, dates)
+    bad = el.eligibility(idm, pd.DataFrame({"date": dates, "key": "K", "mcap": [8e11]}), {"K": "HM"}, tmp_path, dates)
+    assert bool(ok.common[0]) and bool(ok.primary[0])                  # turnover 3e4 / 8e8 = 3.75e-5
+    assert bool(bad.mcap_suspect[0]) and not bool(bad.common[0]) and not bool(bad.primary[0])
