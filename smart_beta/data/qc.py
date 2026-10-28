@@ -230,7 +230,8 @@ def eligible_me(path: str | Path) -> pd.DataFrame:
 
 
 def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob: str, french: str,
-              tiingo: str, out: str | None, eligibility: str | None = None) -> dict:
+              tiingo: str, out: str | None, eligibility: str | None = None,
+              breakpoints: int | None = BREAKPOINT_TOP) -> dict:
     fdir = Path(fields_dir)
     ev = pd.read_parquet(fdir / "events.parquet")
     mc = pd.read_parquet(fdir / "mcap.parquet", columns=["date", "key", "mcap"])
@@ -263,13 +264,14 @@ def run_edgar(fields_dir: str, prices: str, assignment_glob: str, identity_glob:
     # market cap (one key per CIK, no SPACs or implausible caps); otherwise every key with a mcap
     me = eligible_me(eligibility) if eligibility else month_end_mcap(mc)
     res["universe"] = "eligibility primary keys" if eligibility else "all keys with mcap"
+    res["breakpoints"] = f"top {breakpoints} June caps" if breakpoints else "own sample"
     rets = monthly_returns(prices, key_ticker)
     years = range(int(me["month"].min().year) + 1, int(me["month"].max().year) + 1)
     ff = read_french(french)
     fin = set(mapped.merge(ent, on="cik")[lambda d: d["is_financial"].fillna(False).astype(bool)]["security_key"])
     res["ff"] = {}
     for label, excl in (("all", set()), ("ex_financials", fin)):
-        ours = ff_factors(ev, me, rets, years, exclude=excl).dropna()
+        ours = ff_factors(ev, me, rets, years, exclude=excl, bp_top=breakpoints).dropna()
         j = ours.join(ff[["HML", "RMW", "CMA"]], rsuffix="_ff", how="inner")
         res["ff"][label] = {"months": [str(j.index.min()), str(j.index.max())], "n": len(j),
                             **{f: {"r": float(j[f].corr(j[f + "_ff"])), "mean_ours": float(j[f].mean()),
@@ -297,9 +299,12 @@ def main(argv: list[str] | None = None) -> int:
     for a in ("fields", "prices", "assignment", "identity", "french", "tiingo"):
         e.add_argument(f"--{a}", required=True)
     e.add_argument("--eligibility", default=None, help="eligibility.parquet: restrict FF/coverage to primary keys")
+    e.add_argument("--breakpoints", type=int, default=BREAKPOINT_TOP,
+                   help="FF breakpoints from the N largest June caps; 0 = the sample's own (fields_v1 card)")
     e.add_argument("--out", default=None)
     a = ap.parse_args(argv)
-    res = run_edgar(a.fields, a.prices, a.assignment, a.identity, a.french, a.tiingo, a.out, a.eligibility)
+    res = run_edgar(a.fields, a.prices, a.assignment, a.identity, a.french, a.tiingo, a.out, a.eligibility,
+                    a.breakpoints or None)
     print(json.dumps({"dow30": {k: v for k, v in res["dow30"].items() if k != "disagreements"},
                       "ff": res["ff"]}, indent=1))
     return 0

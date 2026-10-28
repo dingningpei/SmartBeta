@@ -4,7 +4,7 @@
   manifest SHA-256 `556bbce1…`，`events.parquet` SHA-256 `96159fe2…`。
   - 输入：companyfacts 与 submissions 各 1,636 家（抓取于 2026-10-27）。
   - 产出：77.3 万条变化点，1,651 个 key，十一个科目。
-- **检查代码：** `smart_beta/data/qc.py edgar`，结果在 `fields_v1/qc.json`（SHA-256 `0a2de810…`）。
+- **检查代码：** `smart_beta/data/qc.py edgar --breakpoints 0`（v1 用样本自身断点；1b8ec14 之后默认取前 1000 名），结果在 `fields_v1/qc.json`（SHA-256 `0a2de810…`）。
 - **外部参照：**
   - Tiingo 免费档道指 30 报表：`data_store/reference_tiingo_dow30_2026-10-27/`。
   - Ken French 五因子（2×3，月度，202609 CRSP）：`data_store/reference_french_2026-10-27/`。
@@ -177,6 +177,8 @@
     - 覆盖全部 10,353 个已分配区间的 key。
     - 结果：MAPPED 5,949，FOREIGN_FILER 1,262，NO_CANDIDATE 2,922，NO_FILINGS_IN_INTERVAL 149，AMBIGUOUS 71；按代码路线 5,428 个，按名称路线 1,854 个。
     - 和 v1.3 对照：v1.3 映射成功的 1,654 个 key 中 1,652 个复现，CIK 完全一致；LESL 和 WBD 没复现，它们的代码已不在 `company_tickers.json` 里，也没有 key 名称。
+    - 2016–2023 年按成交额排的前 1000 名（不看股类）中：MAPPED 85.8%，FOREIGN_FILER 10.6%，NO_CANDIDATE 2.6%，AMBIGUOUS 0.9%。
+      v1 universe 里因股类被排除的 WMT、V、GOOG、T、LIN 等，现在都是 MAPPED。
   - **eligibility_v1：** `derived/eligibility_v1/eligibility.parquet`（`smart_beta/data/eligibility.py`，SHA-256 `da2d4eb5…`）。
     - 每个月末都有：普通股标记、主股类、公司市值、63 日成交额中位数。
     - 每月主股类有 3,021–3,897 个。
@@ -227,7 +229,13 @@
 **fields_v1_1 的新增披露：**
 
 1. **市值可疑：** 换手率检查标出 268 个 key、1,902 个月末行，例如 HMST 2016 年 9,700 亿美元、AKTX 1.6 万亿美元。原因是股数从第一份申报起就一直报错千倍，冻结的尺度检查只能拦住中途跳变。这些行不算普通股，fields 本身没改。
-2. **ADS 换算：** 申报 10-K 但在美国以 ADS 交易的公司，dei 股数是普通股股数，Tiingo 的价格却是 ADS 价格，市值会高估一个 ADS 比例。例如 ONC（百济神州，1 ADS = 13 股），2022 年进了前 60。换手率检查查不出，没有处理。
+   上市不满约 32 个交易日的行没有 dv63，这项检查跳过它们，直接算作普通股。
+2. **ADS 换算（未处理，待用户决定）：** 申报 10-K 但在美国以 ADS 交易的公司，dei 股数是普通股股数，Tiingo 的价格却是 ADS 价格，市值会高估一个 ADS 比例。
+   - 确认的有 ONC（百济神州，1 ADS = 13 股，最高排到第 11）、ZLAB（约 10 倍，最高第 278）、GWPH（1 ADS = 12 股，最高第 90）。
+   - 换手率检查查不出这类问题。试过的两个自动检测办法都不能用：
+     - Tiingo 的 `isADR` 也把 ENB、CP、MELI、SHOP、APTV 这些在美国直接上市普通股的公司标成了 ADR；
+     - 公司市值 ÷ 10-K 封面的 `EntityPublicFloat`，把控股股东持股很高的公司（SCCO、CNA、IEP）和流通市值本身报错千倍的公司（DUK、EA）一起挑出来了。前 1000 名中比值超过 10 的有 37 个 key。
+   - 可选的处理方式：人工维护一张小的 ADS 比例表，或者直接排除这几只。
 3. **LAMR 2015-01** 这一个月末的市值仍是 5.3 万亿美元（2013–2015 年的加权平均股数错误）。这在 2016 年开始的样本之外。
 4. **停牌或已退市还留着的行：** SGEN、ANSS、SPLK 等被收购后，identity 区间内还有成交额为 0 的价格行，这些行仍有市值。这部分交给流动性下限处理。
 5. **SPAC 判定只看当前 SIC：** 已完成并购的公司，在 SPAC 阶段不会被排除。
