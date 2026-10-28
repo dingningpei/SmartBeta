@@ -50,6 +50,8 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 第 1 步抓取已完成（1,636 家），全量 build（`derived/fields_v1`）与 scan（`mapper/`）已跑；classify 待 `ANTHROPIC_API_KEY`，用法见两个模块的 docstring。
 清洗（用户 2026-10-27 批准）：股数 < 1 万丢弃；千倍/百万倍尺度跳变拒绝、连续两次在新水平才改认；**偏离第 2 步原文**：dei 股数缺失时回退到同一申报的 WA 基本股数（`method="WA"`）；
 科目交替保留并披露；股数陈旧不屏蔽（`shares_asof` 给 universe 层）。
+第 4 步 data card 已出（`docs/cards/data_card_edgar_v1.md`，`smart_beta/data/qc.py edgar`）：道指 30 必需科目一致率 92.7%，HML 0.94 / CMA 0.84 通过，
+**RMW 0.56 未过**（主因 OP 缺研发、成本行覆盖）→ fields_v1 **未冻结**，处理方式待用户定。另发现 v1 universe 把 WMT、V 判为非普通股排除。
 
 下一步按顺序：
 1. **Mac 上抓取**（约 10 分钟）：
