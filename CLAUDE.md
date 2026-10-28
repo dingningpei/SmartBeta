@@ -66,7 +66,9 @@ RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30
    - 规则：一个 key 是普通股，当且仅当它映射到的 CIK 申报 10-K/10-Q（不是 20-F/40-F），并且在 fields_v1 里有股数。
    - 缺的 submissions 可以向 SEC 抓取。
    - 不再用 v1 的 D-SC 股类解析：它在 legacy 里，已冻结，问题见 data card §5-1。分支 `fix/dsc-class-coverage` 只作记录。
-   - 已退市或改过名、在 `company_tickers.json` 里查不到的公司（约 13%），需要另找代码历史来源；那时有需要新定的问题再问用户。
+   - 实现时要注意：大公司的 submissions `recent` 列表只覆盖最近几年，更早的要读 `filings.files` 分页；刚上市还没有 10-Q 的公司按 S-1/F-1 区分。
+   - 已退市或改过名、在 `company_tickers.json` 里查不到的公司（每期约 22 只），需要另找代码历史来源；那时有需要新定的问题再问用户。
+   - 抽查结果见 data card §5-1：每期 151 只被排除的股票中，68 只直接认定为普通股，26 只需要上面的分页或 S-1 处理，34 只是外国申报人。
 6. `backtest/keyed.py` 成为唯一多空实现、`sort.long_short` 变薄包装（跑 `tests/backtest` 15 分钟确认逐位一致）。
 
 已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
