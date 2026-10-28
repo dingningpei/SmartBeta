@@ -3,16 +3,15 @@
 ``sort.long_short`` hard-codes which terminations get the haircut (TD: every one,
 TDD: price-distress only).  Option C decides it per key from EDGAR filings
 (``docs/exit_classification_2026-10-26/RULES_v2.md``), so this module takes the
-choice as a (K,) bool mask and applies ``d`` / ``-d`` by economic leg exactly as
-``sort.long_short`` does.  Everything else (members, winsorisation, buckets,
-turnover, terminal compounding, fold purge) is the ``long_short`` loop body,
-copied unchanged; ``tests/backtest/test_keyed_equivalence.py`` pins T0 / TD / TS /
-TDD to ``sort.long_short`` bit for bit.  ``members`` optionally narrows the universe
-to a fixed key set (Campaign-5: top-1000 restricted to EDGAR-mapped filers).
+choice as a (K,) bool mask and applies ``d`` / ``-d`` by economic leg.  ``members``
+optionally narrows the universe to a fixed key set (Campaign-5: top-1000 restricted to
+EDGAR-mapped filers).
 
-v2 note: the S6 freeze that kept this separate from ``sort.py`` is retired (D19).
-``long_short_masked`` is the more general interface and is meant to become the single
-implementation, with ``sort.long_short`` as a thin wrapper (PLAN_V2 phase 0).
+This is the single long-short implementation (PLAN_V2 phase 0, CLAUDE.md §5 step 6):
+``sort.long_short`` is a thin wrapper that maps its scenarios to masks.  The loop body is
+the pre-v2 ``sort.long_short`` unchanged; ``tests/backtest/test_keyed_equivalence.py`` pins
+both entry points, T0 / TD / TS / TDD, to that frozen copy
+(``tests/backtest/reference_sort.py``) bit for bit.
 """
 
 from __future__ import annotations

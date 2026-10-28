@@ -1,8 +1,9 @@
-"""``backtest.keyed.long_short_masked`` vs the frozen ``sort.long_short`` (DECISIONS.md D18).
+"""``backtest.keyed.long_short_masked`` and the ``sort.long_short`` wrapper vs the frozen
+pre-v2 ``sort.long_short`` (``reference_sort.py``; DECISIONS.md D18, CLAUDE.md §5 step 6).
 
-The masked engine must reproduce T0 / TD / TDD (and TS = TD's mask with d = -1)
+Both entry points must reproduce T0 / TD / TDD (and TS = TD's mask with d = -1)
 bit for bit on the IS fold, on both grids used by Campaign-5 (monthly h = 21,
-weekly h = 63), before any option-C number is read.  No test here reads T-B.
+weekly h = 63).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from smart_beta.backtest.keyed import edgar_mask, long_short_masked, standard_ma
 from smart_beta.expr import evaluate, parse
 from smart_beta.expr.inputs import inputs_for
 from smart_beta.panel import load_panel
+from tests.backtest.reference_sort import reference_long_short
 
 pytestmark = pytest.mark.realdata
 
@@ -53,16 +55,28 @@ def test_standard_masks_reproduce_sort(panel, fold, spec_id, freq, h):
     fac = _factor(panel, spec_id)
     got = long_short_masked(fac, panel, standard_masks(panel), h=h, freq=freq, fold=fold)
     for sc in ("T0", "TD", "TDD"):
-        _assert_same(got[sc], long_short(fac, panel, scenario=sc, h=h, freq=freq, fold=fold), f"{spec_id}/{freq}{h}/{sc}")
+        ref = reference_long_short(fac, panel, scenario=sc, h=h, freq=freq, fold=fold)
+        _assert_same(got[sc], ref, f"{spec_id}/{freq}{h}/{sc}/masked")
+        _assert_same(long_short(fac, panel, scenario=sc, h=h, freq=freq, fold=fold), ref, f"{spec_id}/{freq}{h}/{sc}/wrapper")
+    ref = reference_long_short(fac, panel, scenario="TS", h=h, freq=freq, fold=fold)
     ts = long_short_masked(fac, panel, {"TS": standard_masks(panel)["TD"]}, h=h, freq=freq, fold=fold, d=-1.0)["TS"]
-    _assert_same(ts, long_short(fac, panel, scenario="TS", h=h, freq=freq, fold=fold), f"{spec_id}/{freq}{h}/TS")
+    _assert_same(ts, ref, f"{spec_id}/{freq}{h}/TS/masked")
+    _assert_same(long_short(fac, panel, scenario="TS", h=h, freq=freq, fold=fold), ref, f"{spec_id}/{freq}{h}/TS/wrapper")
+
+
+@pytest.mark.parametrize("sc", ["T0", "TS", "TD", "TDD"])
+def test_wrapper_full_sample_no_fold(panel, sc):
+    """Whole panel (no fold purge), non-default knobs: the wrapper still matches the reference."""
+    fac = _factor(panel, "ret_std_63")
+    kw = dict(scenario=sc, h=10, n_groups=10, cost_bps=25.0, winsor_q=0.02, universe=500)
+    _assert_same(long_short(fac, panel, **kw), reference_long_short(fac, panel, **kw), f"full/{sc}")
 
 
 def test_negated_factor_reproduces_sort(panel, fold):
     """The S6 picks enter with sign -1; the masked engine must agree on negated factors too."""
     fac = -_factor(panel, "dv_5_10")
     got = long_short_masked(fac, panel, standard_masks(panel), h=63, freq="w", fold=fold)
-    _assert_same(got["TDD"], long_short(fac, panel, scenario="TDD", h=63, freq="w", fold=fold), "neg/TDD")
+    _assert_same(got["TDD"], reference_long_short(fac, panel, scenario="TDD", h=63, freq="w", fold=fold), "neg/TDD")
 
 
 def test_edgar_mask_matches_exits_csv(panel):
