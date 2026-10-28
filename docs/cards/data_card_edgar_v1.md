@@ -131,6 +131,20 @@
      原因分别是 `ISSUER_ONLY`、`EXCHANGE_MISMATCH_REVIEW`、`NO_ADMISSIBLE_EVIDENCE`。
    - 带这个标记的共 2,069 行，大部分是认股权证、unit、ADS、优先股，属于正确排除；确认误判的是上面这些大市值股票，其余未逐一核对。
    - 这是 universe 层的问题，不是 EDGAR 的问题，但对市值加权基准影响很大。
+   - **影响：** 统计口径是 development audit `u-6150bc6a…`，共 90 个 formation（2016-01 到 2023-06）。不看股类时，按成交额排的前 1000 名中，每期平均有 140.4 只被股类检查排除（98–187）。
+   - **原因：** 来自诊断会话，补丁在分支 `fix/dsc-class-coverage`（09f22cf），未合并。
+     | 原因 | 例子 | 每期仍被排除（前 1000 名中，逐项修复后） |
+     |---|---|---|
+     | 不修 | | 140.4 |
+     | G：16/124 份 Wayback 存档是 gzip，被当成文本读，得到 0 行（其中有 2022-01 到 2024-04 唯一一份 NYSE 存档） | | 139.7 |
+     | S：CQS 清单只写公司名、没写股类（→ `ISSUER_ONLY`），或股类名称认不出（→ `UNRECOGNIZED`） | V；GOOG 的 "Class C Capital Stock"；FANG 的拼写错误 | 120.9 |
+     | X：`exchange` 用的是 Tiingo 的当前交易所，换过交易所的股票，换所之前的证据全部变成 `EXCHANGE_MISMATCH_REVIEW` | WMT、LIN、DASH、PLTR | 113.0 |
+     | G、S、X 三项同时修 | | 93.6 |
+     | 没有修：改过代码的公司（证据只按当前代码匹配） | FB→META、PCLN→BKNG、UTX→RTX、ANTM→ELV | 约 52 |
+   - **处理（用户 2026-10-27 决定）：**
+     - 补丁不合并，v1 universe 不重建，v1 的股类分类保持冻结，以本条披露。
+     - v2 的普通股判定改为按 CIK 认定（CLAUDE.md §5 第 5 步）。
+     - 可行性抽查：每期被排除的 151 只中，87% 能用当前代码在 `company_tickers.json` 里查到 CIK。查不到的主要是已退市或改过名的公司（VRX、AABA、ETE、DLPH、VIAC）。
 2. **没有股数的 key 有 8 个：** BMO、BNS、ERIE、PLNT、SINA、SPT、STZ、TSN。GOOGL 在 2024-07 之前没有市值，因为它在那之前只按股类分别申报股数。
 3. **尺度检查没拦住的错误：**
    - LAMR 在 2013-08 到 2015-02 期间的加权平均股数错误持续了 4 份以上申报，市值约 5.6 万亿美元。

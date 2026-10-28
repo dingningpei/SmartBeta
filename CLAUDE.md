@@ -62,6 +62,11 @@ RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30
 3. `agents/field_mapper.py`：公司实际科目名 → 十个标准字段，规则覆盖高频名、LLM 处理长尾并给置信度；低置信度 30 个人工抽查 = 金标集。
 4. 三个质量数（PLAN_V2 §4）→ `docs/cards/data_card_edgar_v1.md`；过了冻结。时间盒两周。
 5. identity_map 扩到 top-3000（现在只有 1,921 个 key）：用 `raw/company_tickers.json` + 区间核对。
+   **普通股判定在这一步按 CIK 重做**（用户 2026-10-27 决定）。
+   - 规则：一个 key 是普通股，当且仅当它映射到的 CIK 申报 10-K/10-Q（不是 20-F/40-F），并且在 fields_v1 里有股数。
+   - 缺的 submissions 可以向 SEC 抓取。
+   - 不再用 v1 的 D-SC 股类解析：它在 legacy 里，已冻结，问题见 data card §5-1。分支 `fix/dsc-class-coverage` 只作记录。
+   - 已退市或改过名、在 `company_tickers.json` 里查不到的公司（约 13%），需要另找代码历史来源；那时有需要新定的问题再问用户。
 6. `backtest/keyed.py` 成为唯一多空实现、`sort.long_short` 变薄包装（跑 `tests/backtest` 15 分钟确认逐位一致）。
 
 已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
