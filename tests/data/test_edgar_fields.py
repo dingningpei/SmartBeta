@@ -155,6 +155,61 @@ def test_split_before_cover_date_not_double_counted():
     np.testing.assert_allclose(ef.market_cap(sh, px).shares, [400.0])
 
 
+def test_wa_split_base_is_filed_date():
+    # split 2020-07-20 between WA period end and filing: WA is already restated, dei is not
+    px = pd.DataFrame({"date": pd.to_datetime(["2020-06-30", "2020-07-20", "2020-08-03"]),
+                       "close": [80.0, 20.0, 21.0], "split_factor": [1.0, 4.0, 1.0]})
+    base = {"available": pd.to_datetime(["2020-08-03"]), "period_end": pd.to_datetime(["2020-06-30"]),
+            "filed": pd.to_datetime(["2020-07-31"])}
+    wa = pd.DataFrame({**base, "value": [400.0], "method": ["WA"]})
+    dei = pd.DataFrame({**base, "value": [100.0], "method": ["INSTANT"]})
+    np.testing.assert_allclose(ef.market_cap(wa, px).shares, [400.0])
+    np.testing.assert_allclose(ef.market_cap(dei, px).shares, [400.0])
+
+
+def with_wa(doc, recs):
+    doc["facts"]["us-gaap"]["WeightedAverageNumberOfSharesOutstandingBasic"] = {"units": {"shares": recs}}
+    return doc
+
+
+def test_wa_fallback_fills_missing_or_placeholder_dei():
+    doc = cf(dei_EntityCommonStockSharesOutstanding=[
+        fact(5e8, "2020-04-20", "2020-05-01", accn="q1"),
+        fact(100.0, "2020-07-20", "2020-08-03", accn="q2")])                  # placeholder
+    doc = with_wa(doc, [
+        fact(4.9e8, "2020-03-31", "2020-05-01", start="2020-01-01", accn="q1"),
+        fact(5.1e8, "2020-06-30", "2020-08-03", start="2020-01-01", accn="q2"),   # YTD
+        fact(5.2e8, "2020-06-30", "2020-08-03", start="2020-04-01", accn="q2"),   # quarter
+        fact(5.3e8, "2020-09-30", "2020-11-02", start="2020-07-01", accn="q3")])  # no dei at all
+    ev = events(doc, "shares")
+    assert list(ev.value) == [5e8, 5.2e8, 5.3e8]
+    assert list(ev.method) == ["INSTANT", "WA", "WA"]
+
+
+def test_scale_check_rejects_blip_and_reanchors():
+    a = [fact(v, end, filed) for v, end, filed in (
+        (100e6, "2019-03-31", "2019-05-01"), (101e9, "2019-06-30", "2019-08-01"),   # x1000 blip
+        (102e6, "2019-09-30", "2019-11-01"),
+        (103e9, "2019-12-31", "2020-02-20"), (104e9, "2020-03-31", "2020-05-01"),   # new level twice
+        (105e9, "2020-06-30", "2020-08-03"))]
+    rejected: list = []
+    ev = ef.company_events(cf(Assets=a), CAL, rejected=rejected)
+    assert list(ev[ev.field == "total_assets"].value) == [100e6, 102e6, 104e9, 105e9]
+    assert list(rejected[0].value) == [101e9, 103e9]
+
+
+def test_scale_check_shares_need_four_to_reanchor():
+    vals = [2e8, 2e11, 2e11, 2e8, 2e17, 2e11, 2e11, 2e11, 2e11]   # 2-filing x1000, x1e9 blip, new level
+    dei = [fact(v, f"2019-{m:02d}-15", f"2019-{m:02d}-20") for v, m in zip(vals, range(1, 10))]
+    assert list(events(cf(dei_EntityCommonStockSharesOutstanding=dei), "shares").value) == [2e8, 2e8, 2e11]
+
+
+def test_scale_check_skips_net_income():
+    ni = [fact(v, end, filed, start=start, form="10-K") for v, start, end, filed in (
+        (1e4, "2018-01-01", "2018-12-31", "2019-02-20"), (1e7, "2019-01-01", "2019-12-31", "2020-02-20"))]
+    assert list(events(cf(NetIncomeLoss=ni), "net_income").value) == [1e4, 1e7]
+
+
 def test_entities_sic_flag(tmp_path):
     for cik, sic in ((1, "6021"), (2, "3571"), (3, "")):
         with gzip.open(tmp_path / f"CIK{cik:010d}.json.gz", "wt") as f:

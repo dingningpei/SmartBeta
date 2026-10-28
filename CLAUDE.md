@@ -47,7 +47,9 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 阶段 0 已做：legacy/confirm 移出树（archive/legacy, v1-legacy-final）；仓库外副本与旧 atlas 已删；`c4m1e_runs` → `data_store/campaign4/`；
 `data/sources/edgar_companyfacts.py` 写好（抓取只能在 Mac 上跑，VM/云容器连不到 sec.gov）。
 2026-10-27：第 2 步 `data/sources/edgar_fields.py`（aa26b7f）与第 3 步 `agents/field_mapper.py`（868826d）已写好，在 6 家 probe 样本上测过；
-等 `edgar_fundamentals/` 落盘后跑全量 build / scan / classify（classify 需 `ANTHROPIC_API_KEY`），用法见两个模块的 docstring。
+第 1 步抓取已完成（1,636 家），全量 build（`derived/fields_v1`）与 scan（`mapper/`）已跑；classify 待 `ANTHROPIC_API_KEY`，用法见两个模块的 docstring。
+清洗（用户 2026-10-27 批准）：股数 < 1 万丢弃；千倍/百万倍尺度跳变拒绝、连续两次在新水平才改认；**偏离第 2 步原文**：dei 股数缺失时回退到同一申报的 WA 基本股数（`method="WA"`）；
+科目交替保留并披露；股数陈旧不屏蔽（`shares_asof` 给 universe 层）。
 
 下一步按顺序：
 1. **Mac 上抓取**（约 10 分钟）：

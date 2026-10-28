@@ -18,15 +18,29 @@ Selection never uses the ``fy`` / ``fp`` / ``frame`` tags of companyfacts: ``fy`
 the filing a comparative sits in, and ``frame`` is assigned by SEC after the fact.  The period
 is the record's own ``(start, end)``.  Only 10-K / 10-Q (and /A, T variants) facts count.
 
-Market cap = dei ``EntityCommonStockSharesOutstanding`` x unadjusted Tiingo ``close``, with
-the share count carried forward through Tiingo ``splitFactor`` events after its cover date.
-companyfacts drops dimensional facts, so a multi-class company reports one total share
-count; keys that share a CIK with overlapping intervals are flagged, not split.
+Market cap = shares x unadjusted Tiingo ``close``, with the share count carried forward
+through Tiingo ``splitFactor`` events after its as-of date.  Shares are dei
+``EntityCommonStockSharesOutstanding`` (cover date).  A periodic filing without a usable dei
+count (absent or below ``SHARES_FLOOR``, i.e. a placeholder) falls back to the same filing's
+us-gaap ``WeightedAverageNumberOfSharesOutstandingBasic`` (latest period end, quarter over YTD;
+``method="WA"``).  WA is restated for splits up to issuance (ASC 260), so its split base is
+``filed``, not the period end.  companyfacts drops dimensional facts: multi-class filers that
+tag dei per class have no dei count and get WA only where they also tag a combined total
+(GOOGL from 2024).  Keys that share a CIK with overlapping intervals are flagged, not split.
+
+**Scale check.**  Filers sometimes tag values in thousands or millions.  For the fields in
+``SCALE_FIELDS``, a change point whose ratio to the last accepted value is within 2x of
+10^3, 10^6 or 10^9 (either direction) is rejected and the previous value stays in force.  The
+series re-anchors at the new level once ``_REANCHOR`` consecutive values (2 for USD fields,
+4 for shares) agree within 2x of each other: shells and SPACs really do change assets 1000x,
+listed share counts do not (splits come from Tiingo), and filer scale errors in shares often
+persist for two or three filings.  Only the same and earlier filings are used.  net_income
+and cfo are exempt (they cross zero).
 
 Financials are flagged by submissions ``sic`` in 6000-6999 (current SIC only, not PIT).
 
 Output (``build``): ``events.parquet`` with one row per (key, field, available) change point,
-``mcap.parquet`` (daily date, key, shares, close, mcap, shared_cik), ``entities.parquet``
+``rejected.parquet`` (CIK-level change points dropped by the scale check), ``mcap.parquet`` (daily date, key, shares, close, mcap, shared_cik), ``entities.parquet``
 (cik, name, sic, is_financial), ``manifest.json``.  ``asof_matrix`` turns events into a dense
 (T, K) grid.  The calendar is the raw Tiingo session list; filings after its last session
 (2026-08-31 in batch b-c21b…) fall back to the next weekday.
@@ -132,6 +146,13 @@ FORMS = frozenset({"10-K", "10-K/A", "10-Q", "10-Q/A", "10-KT", "10-KT/A", "10-Q
 _DUR = ((3, 84, 98), (6, 175, 189), (9, 266, 280), (12, 350, 380))
 _FY_GAP_TOL = 7       # prior FY must end within this many days of (YTD start - 1)
 _YOY_TOL = 14         # prior-year YTD start/end within this many days of one year earlier
+
+SHARES_FLOOR = 1e4    # share counts below this are placeholders (0, 1, 100, 1,000 seen)
+WA_SHARES = ("us-gaap", "WeightedAverageNumberOfSharesOutstandingBasic")
+SCALE_FIELDS = frozenset({"shares", "total_assets", "equity", "lt_debt", "revenue", "cogs", "sga",
+                          "interest_expense"})
+_SCALES = (1e3, 1e6, 1e9, 1e-3, 1e-6, 1e-9)
+_REANCHOR = {"shares": 4}   # consecutive agreeing values needed to accept a new level; default 2
 
 EVENT_COLUMNS = ["key", "cik", "field", "available", "value", "period_start", "period_end",
                  "filed", "accn", "concept", "form", "method"]
@@ -248,6 +269,30 @@ def stocks(fr: pd.DataFrame) -> pd.DataFrame:
                          "form": fr["form"], "method": "INSTANT"})
 
 
+def shares_fallback(cf: dict, dei_accns: set) -> pd.DataFrame:
+    """Same-filing WA basic shares for periodic filings with no usable dei count.
+
+    Per filing: the record with the latest period end, the shortest duration at that end.
+    Across filings the first report of a period wins.
+    """
+    node = cf.get("facts", {}).get(WA_SHARES[0], {}).get(WA_SHARES[1], {})
+    rows = [(x["start"], x["end"], float(x["val"]), x["filed"], x["accn"], x["form"])
+            for x in node.get("units", {}).get("shares", [])
+            if x.get("form") in FORMS and x.get("start") and x.get("val") is not None
+            and x["val"] >= SHARES_FLOOR and x.get("accn") not in dei_accns]
+    cols = ["field", "period_start", "period_end", "value", "filed", "accn", "concept", "form", "method"]
+    if not rows:
+        return pd.DataFrame(columns=cols)
+    df = pd.DataFrame(rows, columns=["start", "end", "val", "filed", "accn", "form"])
+    for c in ("start", "end", "filed"):
+        df[c] = pd.to_datetime(df[c])
+    df = df.sort_values(["accn", "end", "start"]).groupby("accn").tail(1)
+    df = df.sort_values(["start", "end", "filed", "accn"]).drop_duplicates(["start", "end"], keep="first")
+    return pd.DataFrame({"field": "shares", "period_start": df["start"], "period_end": df["end"],
+                         "value": df["val"], "filed": df["filed"], "accn": df["accn"],
+                         "concept": WA_SHARES[1], "form": df["form"], "method": "WA"})[cols]
+
+
 # --------------------------------------------------------------------------- calendar and as-of
 
 
@@ -293,17 +338,57 @@ def as_of(ev: pd.DataFrame) -> pd.DataFrame:
     return ev.drop_duplicates(["field", "available"], keep="last").reset_index(drop=True)
 
 
-def company_events(cf: dict, calendar: np.ndarray, concepts: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Per-CIK change-point table for all fields (no security key yet)."""
-    fr = first_reported(facts_frame(cf, concepts))
+def _scale_error(ratio: float) -> bool:
+    a = abs(ratio)
+    return any(0.5 * f <= a <= 2 * f for f in _SCALES)
+
+
+def scale_check(ev: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split change points into (kept, rejected) by the scale rule (module docstring)."""
+    if ev.empty:
+        return ev, ev.iloc[:0]
+    ev = ev.sort_values(["field", "available"]).reset_index(drop=True)
+    rej = np.zeros(len(ev), dtype=bool)
+    val = ev["value"].to_numpy(dtype=float)
+    for field, idx in ev.groupby("field", sort=False).indices.items():
+        if field not in SCALE_FIELDS:
+            continue
+        need = _REANCHOR.get(field, 2)
+        last, pend = None, []
+        for i in idx:
+            v = val[i]
+            if last and _scale_error(v / last):
+                pend = pend + [v] if pend and 0.5 <= abs(v / pend[-1]) <= 2 else [v]
+                if len(pend) >= need:                       # enough in a row at the new level
+                    last, pend = v, []
+                else:
+                    rej[i] = True
+                continue
+            last, pend = v, []
+    return ev[~rej].reset_index(drop=True), ev[rej].reset_index(drop=True)
+
+
+def company_events(cf: dict, calendar: np.ndarray, concepts: pd.DataFrame | None = None,
+                   rejected: list | None = None) -> pd.DataFrame:
+    """Per-CIK change-point table for all fields (no security key yet).
+
+    Scale-check rejections are appended to ``rejected`` when a list is given.
+    """
+    ff = facts_frame(cf, concepts)
+    ff = ff[(ff["field"] != "shares") | (ff["val"] >= SHARES_FLOOR)]
+    fr = first_reported(ff)
     kind = fr["field"].map(lambda f: FIELDS[f].kind) if not fr.empty else pd.Series(dtype=object)
-    parts = [p for p in (ttm(fr[kind == "flow"]), stocks(fr[kind != "flow"])) if not p.empty]
+    wa = shares_fallback(cf, set(ff.loc[ff["field"] == "shares", "accn"]))
+    parts = [p for p in (ttm(fr[kind == "flow"]), stocks(fr[kind != "flow"]), wa) if not p.empty]
     if not parts:
         return pd.DataFrame(columns=["cik"] + EVENT_COLUMNS[2:])
     ev = pd.concat(parts, ignore_index=True)
     ev["available"] = next_session(ev["filed"], calendar)
-    ev = as_of(ev)
-    ev.insert(0, "cik", int(cf.get("cik", -1)))
+    ev, rej = scale_check(as_of(ev))
+    cik = int(cf.get("cik", -1))
+    ev.insert(0, "cik", cik)
+    if rejected is not None and not rej.empty:
+        rejected.append(rej.assign(cik=cik)[["cik"] + EVENT_COLUMNS[2:]])
     return ev
 
 
@@ -371,9 +456,10 @@ def read_close_split(path: str | Path) -> pd.DataFrame:
 def market_cap(share_events: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame:
     """Daily market cap for one key.
 
-    ``share_events``: this key's ``shares`` events (available, period_end, value).
-    ``prices``: ``read_close_split`` output.  Shares are as of their cover date (``period_end``);
-    every Tiingo split strictly after that date and up to the pricing date multiplies them.
+    ``share_events``: this key's ``shares`` events (available, period_end, value; filed and
+    method when present).  ``prices``: ``read_close_split`` output.  dei shares are as of their
+    cover date (``period_end``), WA shares as of ``filed``; every Tiingo split strictly after that
+    date and up to the pricing date multiplies them.  ``shares_asof`` is the period end.
     """
     if share_events.empty or prices.empty:
         return pd.DataFrame(columns=["date", "shares", "shares_asof", "close", "mcap"])
@@ -387,8 +473,12 @@ def market_cap(share_events: pd.DataFrame, prices: pd.DataFrame) -> pd.DataFrame
     asof = np.full(len(p), np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
     sh[ok] = ev["value"].to_numpy()[i[ok]]
     asof[ok] = ev["period_end"].to_numpy().astype("datetime64[ns]")[i[ok]]
-    # cumulative split product at the cover date (splits on/before it are already in the count)
-    j = np.searchsorted(p["date"].to_numpy().astype("datetime64[ns]"), asof[ok], side="right") - 1
+    base_date = ev["period_end"]
+    if "method" in ev and "filed" in ev:
+        base_date = base_date.where(ev["method"] != "WA", ev["filed"])
+    # cumulative split product at the base date (splits on/before it are already in the count)
+    j = np.searchsorted(p["date"].to_numpy().astype("datetime64[ns]"),
+                        base_date.to_numpy().astype("datetime64[ns]")[i[ok]], side="right") - 1
     base = np.where(j >= 0, cum[np.clip(j, 0, None)], 1.0)
     adj = np.full(len(p), np.nan)
     adj[ok] = cum[ok] / base
@@ -490,10 +580,10 @@ def build(facts_glob: str, identity_glob: str, prices_dir: str, out: Path, *,
     cal = trading_calendar(prices_dir)
     extra = json.loads(Path(mapping).read_text())["rows"] if mapping else None
     concepts = concept_table([r for r in extra or [] if r.get("accepted")])
-    parts, n_err = [], 0
+    parts, rejected, n_err = [], [], 0
     for i, f in enumerate(files, 1):
         try:
-            parts.append(company_events(load_companyfacts(f), cal, concepts))
+            parts.append(company_events(load_companyfacts(f), cal, concepts, rejected))
         except Exception as e:                      # a malformed file must not stop the build
             n_err += 1
             print(f"error {f}: {e!r}", file=sys.stderr)
@@ -503,7 +593,9 @@ def build(facts_glob: str, identity_glob: str, prices_dir: str, out: Path, *,
     ev = attach_keys(cik_ev, identity)
     out.mkdir(parents=True, exist_ok=True)
     ev.to_parquet(out / "events.parquet", index=False)
-    written = {"events": out / "events.parquet"}
+    rej = pd.concat(rejected, ignore_index=True) if rejected else pd.DataFrame(columns=["cik"] + EVENT_COLUMNS[2:])
+    rej.to_parquet(out / "rejected.parquet", index=False)
+    written = {"events": out / "events.parquet", "rejected": out / "rejected.parquet"}
     if assignment_glob:
         mc = market_cap_table(ev, prices_dir, pd.read_parquet(_latest(assignment_glob)), identity)
         mc.to_parquet(out / "mcap.parquet", index=False)
@@ -522,7 +614,12 @@ def build(facts_glob: str, identity_glob: str, prices_dir: str, out: Path, *,
                    "mapping": mapping, "mapping_sha256": _sha256(mapping) if mapping else None},
         "concepts": concepts.to_dict("records"),
         "counts": {"events": len(ev), "keys": int(ev["key"].nunique()), "ciks": int(ev["cik"].nunique()),
-                   "keys_by_field": {k: int(v) for k, v in ev.groupby("field")["key"].nunique().items()}},
+                   "keys_by_field": {k: int(v) for k, v in ev.groupby("field")["key"].nunique().items()},
+                   "shares_wa_events": int(((ev["field"] == "shares") & (ev["method"] == "WA")).sum()),
+                   "rejected_by_field": {k: int(v) for k, v in rej.groupby("field").size().items()}},
+        "rules": {"shares_floor": SHARES_FLOOR, "shares_fallback": "/".join(WA_SHARES),
+                  "scale_fields": sorted(SCALE_FIELDS), "scale_factors": list(_SCALES),
+                  "reanchor": {f: _REANCHOR.get(f, 2) for f in sorted(SCALE_FIELDS)}},
         "sha256": {k: _sha256(v) for k, v in written.items()},
     }
     (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
