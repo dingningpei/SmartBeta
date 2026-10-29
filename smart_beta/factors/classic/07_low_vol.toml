@@ -8,6 +8,7 @@ definition = "std of daily total returns over 252 sessions, >= 189"
 mechanism = "leverage constraints and lottery preference over-price high-volatility stocks"
 source = "Blitz & van Vliet 2007, JPM 34(1); ERIM working paper ERS-2007-044 §II p.4, Table 1 p.15"
 fields = []
+pdf = ["data_store/papers/blitz_vanvliet2007_erim_wp.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "FTSE World Developed constituents (~2,000 large caps), EW deciles on 3-year volatility of weekly returns, monthly, 1985-12 .. 2006-01"
 deviation = "(b) 3 years of weekly returns needs prices from 2013, daily prices start 2015-01: 252 daily sessions instead; (a) US universe, quintiles"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.67

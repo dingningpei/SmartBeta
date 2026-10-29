@@ -8,6 +8,7 @@ definition = "total assets t / total assets t-12m - 1; financials excluded (v1.1
 mechanism = "aggressive investment comes with low expected returns (q-theory) or over-extrapolation"
 source = "Cooper, Gulen & Schill 2008, JF 63(4), §I pp.1612-1614 eq.(1), Table II Panel B.2 p.1619 (published, JSTOR copy supplied by user)"
 fields = ["total_assets"]
+pdf = ["data_store/papers/cooper_gulen_schill2008_jf.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "NYSE/Amex/Nasdaq nonfinancial firms (SIC 6000-6999 excluded); ASSETG = TA(FY t-1) / TA(FY t-2) - 1, nonzero TA in both years; deciles each June, held July .. June; EW and VW; no negative-BE rule"
 deviation = "(c) financials not excluded in v1 -> v1.1 adds the exclusion (and TA > 0); (a) monthly, latest balance sheet vs 12 months earlier, universe breakpoints"   # (a) frequency/sample, (b) data-forced, (c) matched to the paper, campaigns/1.md §1 rule
 prior_sharpe = 0.85

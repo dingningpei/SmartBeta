@@ -8,6 +8,7 @@ definition = "net income TTM / ME, negatives included"
 mechanism = "earnings cheap relative to price"
 source = "Basu 1977, JF 32(3), §II pp.664-665 fn.8, Table 1 p.667 (published, JSTOR scan supplied by user)"
 fields = ["net_income"]
+pdf = ["data_store/papers/basu1977_jf.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "NYSE industrial firms with December FYE, 1956-1969; P/E = Dec-31 market value / earnings before extraordinary items; ranked on E/P into quintiles, loss firms in the highest-P/E group A (A* drops them as a control); EW, bought each April 1, held 12 months"
 deviation = "none on negative earnings (ours = portfolio A); (b) net income instead of earnings before extraordinary items (no such line; after ASU 2015-01 only discontinued operations differ); (a) monthly, TTM, universe, ME at month-end"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe_note = "not filled: no long-short t; Sharpe reward-to-variability (rf) 0.226 for E (lowest P/E) vs 0.090 for A, 1957-04 .. 1971-03"

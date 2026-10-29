@@ -8,6 +8,7 @@ definition = "(net income TTM - CFO TTM) / mean(total assets t, t-12m); financia
 mechanism = "investors over-weight the accrual part of earnings"
 source = "Sloan 1996, Accounting Review 71(3), §III pp.293-294 eq.(1), Table 6 (published); Hribar & Collins 2002, JAR 40(1), read as working paper 2000-09, §2.2 eqs (2)-(3) fn.4, §V"
 fields = ["net_income", "cfo", "total_assets"]
+pdf = ["data_store/papers/sloan1996_tar.pdf", "data_store/papers/hribar_collins2002_wp2000-09.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "Sloan: (dCA - dCash) - (dCL - dSTD - dTP) - Dep over average TA, annual EW deciles; banks and insurers drop out for lack of data (no SIC rule). HC: total accruals = EBXI - CFO from continuing ops (fn.4: net income with total CFO as alternative); their Sloan replication uses working-capital accruals eq.(3) over lagged TA"
 deviation = "(b) Sloan's balance-sheet form and HC's eq.(3) need current-account and depreciation lines not in fields_v1_1; ours = HC eq.(2) fn.4 variant over Sloan's average TA; (a, rule 6) all SIC 6 excluded where the papers lose only banks and insurers by data (SIC 60-64 reading not run); net income vs EBXI (only discontinued operations after ASU 2015-01)"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.86

@@ -8,6 +8,7 @@ definition = "compounded return over months t-11 .. t-1, all 11 present"
 mechanism = "under-reaction to information, disposition effect"
 source = "Jegadeesh & Titman 1993, JF 48(1), §I p.68, Table I p.70; window as Carhart 1997, JF 52(1), p.61 fn.3 (PR1YR) and French library Mom (prior 2-12)"
 fields = []
+pdf = ["data_store/papers/jegadeesh_titman1993_jf.pdf", "data_store/papers/carhart1997_jf.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "JT: J, K in {3,6,9,12} months, EW deciles, overlapping holdings, Panel B skips one week; Carhart / French: returns t-12 .. t-2 of the holding month, monthly"
 deviation = "none in the window (formation t-11 .. t-1 = holding month t-12 .. t-2); (a) quintiles on universe breakpoints"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.81
