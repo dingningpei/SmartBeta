@@ -6,10 +6,10 @@ direction = -1
 fn = "accruals"
 definition = "(net income TTM - CFO TTM) / mean(total assets t, t-12m); financials excluded"
 mechanism = "investors over-weight the accrual part of earnings"
-source = "Sloan 1996, Accounting Review 71(3), §III pp.293-294 eq.(1), Table 6 (published); Hribar & Collins 2002, JAR 40(1): original not reached, secondary only (Shi & Zhang; Gow)"
+source = "Sloan 1996, Accounting Review 71(3), §III pp.293-294 eq.(1), Table 6 (published); Hribar & Collins 2002, JAR 40(1), read as working paper 2000-09, §2.2 eqs (2)-(3) fn.4, §V"
 fields = ["net_income", "cfo", "total_assets"]
-paper = "Sloan: (dCA - dCash) - (dCL - dSTD - dTP) - Dep over average total assets, annual EW deciles, returns from 4 months after FYE; banks and insurers drop out for lack of data. HC (secondary): income before extraordinary items - CFO"
-deviation = "(b) balance-sheet form needs current assets / liabilities, STD, taxes payable, depreciation: not in fields_v1_1; open: we drop all SIC 6xxx (Sloan loses banks and insurers by data), net income vs HC's income before extraordinary items (HC unread)"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+paper = "Sloan: (dCA - dCash) - (dCL - dSTD - dTP) - Dep over average TA, annual EW deciles; banks and insurers drop out for lack of data (no SIC rule). HC: total accruals = EBXI - CFO from continuing ops (fn.4: net income with total CFO as alternative); their Sloan replication uses working-capital accruals eq.(3) over lagged TA"
+deviation = "(b) Sloan's balance-sheet form and HC's eq.(3) need current-account and depreciation lines not in fields_v1_1; ours = HC eq.(2) fn.4 variant over Sloan's average TA; (a, rule 6) all SIC 6 excluded where the papers lose only banks and insurers by data (SIC 60-64 reading not run); net income vs EBXI (only discontinued operations after ASU 2015-01)"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.86
 prior_sharpe_note = "derived: Sloan size-adjusted hedge t 4.71 / sqrt(30 yrs, 1962 .. 1991), 10.4%/yr in year t+1"
-verified = false   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28

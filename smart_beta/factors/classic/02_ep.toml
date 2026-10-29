@@ -6,8 +6,9 @@ direction = 1
 fn = "ep"
 definition = "net income TTM / ME, negatives included"
 mechanism = "earnings cheap relative to price"
-source = "Basu 1977, JF 32(3); original not reached, secondary only (Criddle 2013 thesis)"
+source = "Basu 1977, JF 32(3), §II pp.664-665 fn.8, Table 1 p.667 (published, JSTOR scan supplied by user)"
 fields = ["net_income"]
-paper = "unconfirmed: NYSE December-FYE firms, annual P/E portfolios; secondary sources describe a high-P/E variant that drops negative earnings"
-deviation = "open until the original is read: we keep negative earnings in the sort"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
-verified = false   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28
+paper = "NYSE industrial firms with December FYE, 1956-1969; P/E = Dec-31 market value / earnings before extraordinary items; ranked on E/P into quintiles, loss firms in the highest-P/E group A (A* drops them as a control); EW, bought each April 1, held 12 months"
+deviation = "none on negative earnings (ours = portfolio A); (b) net income instead of earnings before extraordinary items (no such line; after ASU 2015-01 only discontinued operations differ); (a) monthly, TTM, universe, ME at month-end"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe_note = "not filled: no long-short t; Sharpe reward-to-variability (rf) 0.226 for E (lowest P/E) vs 0.090 for A, 1957-04 .. 1971-03"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28

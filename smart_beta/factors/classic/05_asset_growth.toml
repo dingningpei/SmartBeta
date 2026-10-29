@@ -6,8 +6,10 @@ direction = -1
 fn = "asset_growth"
 definition = "total assets t / total assets t-12m - 1"
 mechanism = "aggressive investment comes with low expected returns (q-theory) or over-extrapolation"
-source = "Cooper, Gulen & Schill 2008, JF 63(4); original not reached (SSRN 760967 refuses fetch); secondary: Cooper, Gulen & Ion 2018 manuscript §2 pp.7-8"
+source = "Cooper, Gulen & Schill 2008, JF 63(4), §I pp.1612-1614 eq.(1), Table II Panel B.2 p.1619 (published, JSTOR copy supplied by user)"
 fields = ["total_assets"]
-paper = "secondary: TA(FY t-1) / TA(FY t-2) - 1, deciles each June, held July .. June; financials and negative-BE firms excluded"
-deviation = "open: if the secondary account holds, we keep financials and negative-BE firms (implementable, would be a (c) item) — classify only after reading the original"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
-verified = false   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28
+paper = "NYSE/Amex/Nasdaq nonfinancial firms (SIC 6000-6999 excluded); ASSETG = TA(FY t-1) / TA(FY t-2) - 1, nonzero TA in both years; deciles each June, held July .. June; EW and VW; no negative-BE rule"
+deviation = "(c) financials not excluded in v1 -> v1.1 adds the exclusion (and TA > 0); (a) monthly, latest balance sheet vs 12 months earlier, universe breakpoints"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe = 0.85
+prior_sharpe_note = "derived: VW year-1 decile spread -1.05%/mo, t -5.04 / sqrt(35 yrs, 1968-07 .. 2003-06); VW because it is campaign 1's primary statistic (EW: -1.73%/mo, t -8.45)"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28
