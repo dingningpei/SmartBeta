@@ -1,0 +1,12 @@
+name = "ep"
+title = "E/P"
+campaign = 1
+hypothesis = 2
+direction = 1
+fn = "ep"
+definition = "net income TTM / ME, negatives included"
+mechanism = "earnings cheap relative to price"
+source = "Basu 1977"
+fields = ["net_income"]
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

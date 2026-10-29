@@ -1,0 +1,12 @@
+name = "accruals"
+title = "Accruals"
+campaign = 1
+hypothesis = 9
+direction = -1
+fn = "accruals"
+definition = "(net income TTM - CFO TTM) / mean(total assets t, t-12m); financials excluded"
+mechanism = "investors over-weight the accrual part of earnings"
+source = "Sloan 1996; cash-flow form Hribar & Collins 2002"
+fields = ["net_income", "cfo", "total_assets"]
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

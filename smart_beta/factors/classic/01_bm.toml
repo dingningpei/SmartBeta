@@ -1,0 +1,12 @@
+name = "bm"
+title = "B/M"
+campaign = 1
+hypothesis = 1
+direction = 1
+fn = "bm"
+definition = "BE / ME; BE <= 0 excluded"
+mechanism = "distress / risk compensation, or over-pessimism about weak firms"
+source = "Fama & French 1992"
+fields = ["equity"]
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

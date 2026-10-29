@@ -1,0 +1,12 @@
+name = "net_issuance"
+title = "Net issuance"
+campaign = 1
+hypothesis = 10
+direction = -1
+fn = "net_issuance"
+definition = "log(ME t / ME t-12) - log(P t / P t-12), P split-adjusted without dividends"
+mechanism = "managers issue when over-valued and buy back when under-valued"
+source = "Pontiff & Woodgate 2008"
+fields = ["shares (via company_mcap)"]
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

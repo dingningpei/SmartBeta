@@ -1,0 +1,12 @@
+name = "low_vol"
+title = "Low volatility"
+campaign = 1
+hypothesis = 7
+direction = -1
+fn = "vol252"
+definition = "std of daily total returns over 252 sessions, >= 189"
+mechanism = "leverage constraints and lottery preference over-price high-volatility stocks"
+source = "Blitz & van Vliet 2007"
+fields = []
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

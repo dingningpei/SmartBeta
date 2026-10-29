@@ -1,0 +1,12 @@
+name = "gpa"
+title = "GP/A"
+campaign = 1
+hypothesis = 3
+direction = 1
+fn = "gpa"
+definition = "(revenue TTM - cogs TTM) / total assets; both lines required; financials excluded"
+mechanism = "gross profit is the cleanest profitability measure and is under-priced"
+source = "Novy-Marx 2013"
+fields = ["revenue", "cogs", "total_assets"]
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)

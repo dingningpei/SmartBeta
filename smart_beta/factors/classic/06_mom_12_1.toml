@@ -1,0 +1,12 @@
+name = "mom_12_1"
+title = "Momentum 12-1"
+campaign = 1
+hypothesis = 6
+direction = 1
+fn = "mom_12_1"
+definition = "compounded return over months t-11 .. t-1, all 11 present"
+mechanism = "under-reaction to information, disposition effect"
+source = "Jegadeesh & Titman 1993"
+fields = []
+prior_sharpe = "not set: fill in while checking the original paper"
+verified = false   # user checks the definition against the original (PLAN §5)
