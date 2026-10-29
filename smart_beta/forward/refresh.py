@@ -2,7 +2,7 @@
 
 Steps, each into ``<root>/.../<asof>/`` (new dated dirs; frozen sources are never written):
 
-1. Tiingo: full-history refetch of every key in the base eligibility table at ``--alive``
+1. Tiingo: full-history refetch of every key in the base eligibility table at ``ALIVE`` (2026-08-31)
    (``data/sources/tiingo_eod.py``) -> ``prices/<asof>``;
 2. union price dir ``prices_union/<asof>``: symlinks to the refetched files, and to the frozen raw
    dir for tickers not refetched (keys gone before ``--alive``; their history no longer changes);

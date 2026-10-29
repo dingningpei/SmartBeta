@@ -38,7 +38,8 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 ```bash
 source ~/.secrets && .venv/bin/python -m smart_beta.forward.refresh --asof <月末最后交易日>     # 每月：抓数据并重建（约 2.5 小时，后台跑）
 .venv/bin/python -m smart_beta.forward.run_monthly --monthly ../data_store/forward/derived/<asof>/monthly/monthly.parquet \
-    --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' --asof <asof> --ledger smart_beta/forward/ledger
+    --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' --asof <asof> --ledger smart_beta/forward/ledger \
+    --prices ../data_store/forward/prices/<asof>        # 收盘后次日再跑 refresh；run_monthly 自查 universe ≥ 1,500 且无收益 ≤ 0.5%，要求 HEAD 有 tag
 .venv/bin/python -m smart_beta.forward.report --ledger smart_beta/forward/ledger --asof <asof> \
     --entities ../data_store/forward/derived/<asof>/fields/entities.parquet --out docs/forward
 .venv/bin/python -m smart_beta.panel.build --jobs 6                         # 建 Panel（约 1 分钟）
