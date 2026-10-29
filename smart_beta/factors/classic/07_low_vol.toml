@@ -9,4 +9,4 @@ mechanism = "leverage constraints and lottery preference over-price high-volatil
 source = "Blitz & van Vliet 2007"
 fields = []
 prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # user checks the definition against the original (PLAN §5)
+verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)

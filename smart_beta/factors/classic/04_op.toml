@@ -9,4 +9,4 @@ mechanism = "profitable firms carry higher discount rates / persistence of profi
 source = "Fama & French 2015 (operating-income form, user 2026-10-27)"
 fields = ["operating_income", "interest_expense", "equity"]
 prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # user checks the definition against the original (PLAN §5)
+verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)

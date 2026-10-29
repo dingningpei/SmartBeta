@@ -9,4 +9,4 @@ mechanism = "aggressive investment comes with low expected returns (q-theory) or
 source = "Cooper, Gulen & Schill 2008"
 fields = ["total_assets"]
 prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # user checks the definition against the original (PLAN §5)
+verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)

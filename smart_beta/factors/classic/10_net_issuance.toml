@@ -9,4 +9,4 @@ mechanism = "managers issue when over-valued and buy back when under-valued"
 source = "Pontiff & Woodgate 2008"
 fields = ["shares (via company_mcap)"]
 prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # user checks the definition against the original (PLAN §5)
+verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)

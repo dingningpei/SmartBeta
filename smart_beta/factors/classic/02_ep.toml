@@ -9,4 +9,4 @@ mechanism = "earnings cheap relative to price"
 source = "Basu 1977"
 fields = ["net_income"]
 prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # user checks the definition against the original (PLAN §5)
+verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)
