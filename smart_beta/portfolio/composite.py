@@ -1,5 +1,6 @@
 """Rank-average composite (D-9, ``docs/campaigns/1.md`` §3): the mean of the factors' direction-signed
-percentile ranks inside the month's universe, NaN when fewer than ``min_count`` ranks exist."""
+percentile ranks inside the month's universe, NaN when fewer than ``min_count`` ranks exist.  Spec v1.1
+(§6) passes ``fill=0.5``: missing ranks count as the median, the ``min_count`` floor on real ranks stays."""
 
 from __future__ import annotations
 
@@ -22,6 +23,8 @@ def ranks(m: pd.DataFrame, specs: list[dict]) -> pd.DataFrame:
     return r
 
 
-def composite(r: pd.DataFrame, names: list[str] | None = None, min_count: int = MIN_COUNT) -> pd.Series:
+def composite(r: pd.DataFrame, names: list[str] | None = None, min_count: int = MIN_COUNT,
+              fill: float | None = None) -> pd.Series:
     r = r[names] if names else r
-    return r.mean(axis=1).where(r.notna().sum(axis=1) >= min_count)
+    score = r.mean(axis=1) if fill is None else r.fillna(fill).mean(axis=1)
+    return score.where(r.notna().sum(axis=1) >= min_count)

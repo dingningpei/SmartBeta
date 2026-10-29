@@ -9,7 +9,7 @@ Usage (from main/)::
 
     .venv/bin/python -m smart_beta.portfolio.backtest --monthly ../data_store/monthly/m_v1/monthly.parquet \\
         --entities ../data_store/edgar_fundamentals/derived/fields_v1_1/entities.parquet \\
-        --out ../data_store/campaign1/portfolio_v1
+        --out ../data_store/campaign1/portfolio_v1 [--fill-missing 0.5]
 """
 
 from __future__ import annotations
@@ -100,16 +100,17 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("monthly", "entities", "out"):
         ap.add_argument(f"--{a}", required=True)
+    ap.add_argument("--fill-missing", type=float, help="spec v1.1: value for missing ranks (0.5); default v1 (none)")
     a = ap.parse_args(argv)
     m = pd.read_parquet(a.monthly)
     r = comp.ranks(sample(m), factors.load("classic"))
-    s, w = run(m, comp.composite(r))
+    s, w = run(m, comp.composite(r, fill=a.fill_missing))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     s.to_parquet(out / "series.parquet")
     w.to_parquet(out / "weights.parquet", index=False)
     res = {"built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "git_head": _git_head(),
-           "monthly_sha256": _sha256(a.monthly), "metrics": metrics(s),
+           "monthly_sha256": _sha256(a.monthly), "fill_missing": a.fill_missing, "metrics": metrics(s),
            "active_weight_by_sic_division": active_by_sector(m, w, pd.read_parquet(a.entities)),
            "halves": {h: metrics(x) for h, x in (("first", s.iloc[:len(s) // 2]), ("second", s.iloc[len(s) // 2:]))}}
     (out / "result.json").write_text(json.dumps(res, indent=1))

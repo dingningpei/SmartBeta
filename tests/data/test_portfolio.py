@@ -35,6 +35,9 @@ def test_holdings_buy_top_and_keep_inside_buffer():
 def test_composite_needs_min_count():
     r = pd.DataFrame({"a": [0.2, np.nan], "b": [0.4, np.nan], "c": [0.9, 0.5]})
     np.testing.assert_allclose(comp.composite(r, min_count=2), [0.5, np.nan])
+    r2 = pd.DataFrame({"a": [0.2, np.nan], "b": [np.nan, 0.9], "c": [0.8, 0.7]})
+    np.testing.assert_allclose(comp.composite(r2, min_count=2, fill=0.5), [0.5, 0.7])   # missing counts as 0.5
+    np.testing.assert_allclose(comp.composite(r2, min_count=3, fill=0.5), [np.nan, np.nan])   # floor on real ranks
 
 
 def test_cost_tiers():

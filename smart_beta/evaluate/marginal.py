@@ -27,14 +27,14 @@ from smart_beta.portfolio import composite as comp
 MIN_COUNT = 5
 
 
-def leave_one_out(m: pd.DataFrame, specs: list[dict]) -> tuple[dict, list[dict]]:
+def leave_one_out(m: pd.DataFrame, specs: list[dict], fill: float | None = None) -> tuple[dict, list[dict]]:
     r = comp.ranks(bt.sample(m), specs)
-    base, _ = bt.run(m, comp.composite(r))
+    base, _ = bt.run(m, comp.composite(r, fill=fill))
     b = bt.metrics(base)
     rows = []
     for s in specs:
         rest = [x["name"] for x in specs if x["name"] != s["name"]]
-        ser, _ = bt.run(m, comp.composite(r, rest, MIN_COUNT))
+        ser, _ = bt.run(m, comp.composite(r, rest, MIN_COUNT, fill))
         x = bt.metrics(ser)
         rows.append({"dropped": s["name"], "ir_net": x["ir_net"], "delta_ir_net": x["ir_net"] - b["ir_net"],
                      "net_active_ann": x["net_active_ann"], "tracking_error_ann": x["tracking_error_ann"],
@@ -48,12 +48,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("monthly", "out"):
         ap.add_argument(f"--{a}", required=True)
+    ap.add_argument("--fill-missing", type=float, help="spec v1.1: value for missing ranks (0.5); default v1 (none)")
     a = ap.parse_args(argv)
-    b, rows = leave_one_out(pd.read_parquet(a.monthly), factors.load("classic"))
+    b, rows = leave_one_out(pd.read_parquet(a.monthly), factors.load("classic"), a.fill_missing)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     res = {"built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "git_head": _git_head(),
-           "monthly_sha256": _sha256(a.monthly), "v1": b, "leave_one_out": rows}
+           "monthly_sha256": _sha256(a.monthly), "fill_missing": a.fill_missing, "v1": b, "leave_one_out": rows}
     (out / "marginal.json").write_text(json.dumps(res, indent=1))
     print(f"v1: IR {b['ir_net']:.2f}  active {b['net_active_ann'] * 100:.2f}%/yr  TE {b['tracking_error_ann'] * 100:.2f}%")
     for x in rows:
