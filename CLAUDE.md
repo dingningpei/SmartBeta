@@ -85,5 +85,5 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 
 2026-10-29 阶段 3（用户定：组合规格 v1.1 进 paper，D-7 计时不开始）：`data/sources/tiingo_eod.py`、`forward/refresh.py`（每月新目录重抓 + 按冻结规则重建）、`forward/run_monthly.py`（调用回测同一套函数，六个历史月逐位一致）、`forward/report.py`；协议见 campaigns/1.md §7。试跑（9-30、10-28，仓库外 `data_store/forward/dryrun/`）通过。
 
-下一步：2026-10-30 收盘后跑 refresh → run_monthly → report，写第一笔 ledger（`smart_beta/forward/ledger/2026-10-30/`）并提交；之后每月同样。
+下一步（待用户定）：组合规格 v1.1 前向预期为负，31 号是只试跑（`--ledger ../data_store/forward/dryrun/...` 加 `--allow-dirty`，主线转阶段 4），还是写正式 ledger（`smart_beta/forward/ledger/2026-10-30/`）。写正式 ledger 前要把 tag `fwd-2026-10-30`（现在指向 36e2bd2）移到实际运行的提交上。
 
