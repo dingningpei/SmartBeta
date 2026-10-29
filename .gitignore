@@ -12,3 +12,8 @@ __pycache__/
 # Tiingo probe: the 14.6 MB coverage list is kept locally only (sha256 in manifest.json)
 docs/tiingo_fundamentals_probe_2026-10-21/**/meta_all.json
 !smart_beta/data/ads_ratios.csv
+
+# macOS
+.DS_Store
+# forward ledger is committed (append-only record, campaigns/1.md §7)
+!smart_beta/forward/ledger/**/*.csv
