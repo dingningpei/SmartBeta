@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from smart_beta import factors
-from smart_beta.backtest.stats import mean_nw_t
+from smart_beta.evaluate.stats import mean_nw_t
 from smart_beta.data.sources.edgar_fields import _git_head, _sha256
 from smart_beta.evaluate.classic import FIRST_FORMATION, LAST_FORMATION, LAGS, drawdown
 from smart_beta.portfolio import composite as comp

@@ -1,8 +1,9 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
-每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。2026-10-21 之前的代码在 `archive/legacy` 分支（tag `v1-legacy-final`），
-不在本树中、不可 import；复现 C1–C4 的历史结果请切到那个分支。
+每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
+（tag `v1-legacy-final`）；v1 核心（panel / expr / backtest / search / atlas）及其测试和全部 v1 文档到 tag `v1-core-final` 为止（用户 2026-10-29 移出 master）。
+复现 v1 结果请检出那个 tag；v1 专用数据在 `../data_store/v1/`。
 
 ## 1. 目的
 
@@ -13,11 +14,18 @@
 
 ```
 smart_beta/
-  panel/ expr/ backtest/ search/ atlas/   现有核心（见 README）
-  data/ factors/ evaluate/ portfolio/ forward/ agents/   v2 新增，按 PLAN_V2 §2 逐步建
-tests/          unit（< 1 min，每次改动跑）；realdata（标记，需 ../data_store 与已建 Panel）
-docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/cards/ 因子卡片与 data card；docs/forward/ 月报
-../data_store/  数据（仓库外）：discovery_dataset_v1/、panel/<id>/、atlas/、edgar_fundamentals/
+  data/        数据源（Tiingo、EDGAR）、身份表、eligibility、月度层、QC
+  factors/     因子注册表（classic/*.toml）与计算
+  evaluate/    因子卡片、逐个去掉、统计（NW t）
+  portfolio/   基准、复合分、持仓、成本、回测
+  forward/     每月刷新、持仓单、ledger（只追加）、月报
+  agents/      LLM 角色（field_mapper）
+tests/data/    全部测试（约 30 秒；需要 ../data_store 的测试会自动跳过）
+docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/、forward/（月报）——只放这几类
+../data_store/ 数据（仓库外，不进 git）：
+  discovery_dataset_v1/{raw,derived,manifest}   冻结的价格与身份输入（v2 读）
+  edgar_fundamentals/  monthly/  campaign1/  forward/  papers/  reference_*/   v2
+  v1/          v1 专用的产出与证据（atlas、panel、campaign3/4、reserve_sealed 等）
 ```
 
 ## 3. 规则
@@ -42,10 +50,7 @@ source ~/.secrets && .venv/bin/python -m smart_beta.forward.refresh --asof <月�
     --prices ../data_store/forward/prices/<asof>        # 收盘后次日再跑 refresh；run_monthly 自查 universe ≥ 1,500 且无收益 ≤ 0.5%，要求 HEAD 有 tag
 .venv/bin/python -m smart_beta.forward.report --ledger smart_beta/forward/ledger --asof <asof> \
     --entities ../data_store/forward/derived/<asof>/fields/entities.parquet --out docs/forward
-.venv/bin/python -m smart_beta.panel.build --jobs 6                         # 建 Panel（约 1 分钟）
-.venv/bin/python -m pytest tests/data tests/expr tests/panel tests/atlas -q   # 快测试（裸 .venv/bin/pytest 收集 tests/atlas 会报 No module named 'tests'）
-.venv/bin/pytest tests/backtest tests/search -q                              # realdata，约 15 分钟
-.venv/bin/python -m smart_beta.atlas.run --panel ../data_store/panel/<id> --out ../data_store/atlas/<name> --null 1000 --families
+.venv/bin/python -m pytest tests -q                                          # 全部测试（用 python -m，裸 pytest 找不到 tests 包）
 ```
 
 ## 5. 当前状态与下一步（2026-10-26 深夜）
@@ -64,7 +69,7 @@ RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30
 **fields_v1_1 已冻结**（规则同 v1，5,375 个 CIK；道指 30 一致率 92.1%，HML 0.96、RMW 0.87、CMA 0.81，FF 断点改为 6 月市值前 1000 名），见 data card §6。
 下游 universe（top-3000 + 流动性下限，D-8）读 `eligibility_v1_1/eligibility.parquet` 的 `primary` 和 `company_mcap`。
 第 6 步完成：`backtest/keyed.long_short_masked` 是唯一的多空实现，`sort.long_short` 是薄包装；旧循环冻结在 `tests/backtest/reference_sort.py`，
-两个入口对它逐位一致（`tests/backtest` + `tests/search` 25 个全过，含 C3 legacy 等价和 M1e 回放）。阶段 0 的 6 步全部完成。
+两个入口对它逐位一致（`tests/backtest` + `tests/search` 25 个全过，含 C3 legacy 等价和 M1e 回放）。阶段 0 的 6 步全部完成。（这部分 v1 核心 2026-10-29 移出 master，见 tag `v1-core-final`。）
 ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个 key，`eligibility.py` 按股数截止日期把市值除以比例，
 输出 `derived/eligibility_v1_1`（下游改读这个；v1 保留作记录），披露见 data card §6 第 2 条。
 阶段 0 各步的细节见 git log（f58e4e9 之前）与 data card。
@@ -82,4 +87,3 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 
 下一步：2026-10-30 收盘后跑 refresh → run_monthly → report，写第一笔 ledger（`smart_beta/forward/ledger/2026-10-30/`）并提交；之后每月同样。
 
-已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。

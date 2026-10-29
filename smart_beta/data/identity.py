@@ -28,7 +28,7 @@ Usage (from main/):
         --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' \\
         --tickers ../data_store/edgar_fundamentals/raw/company_tickers.json \\
         --lookup ../data_store/discovery_dataset_v1/raw/edgar-f0d0ee1b*/cik-lookup-data.txt \\
-        --names docs/tiingo_fundamentals_probe_2026-10-21/raw/meta_all.json \\
+        --names ../data_store/reference_tiingo_meta_2026-10-21/raw/meta_all.json \\
         --key-names '../data_store/discovery_dataset_v1/raw/edgar-f0d0ee1b*/tiingo_names.json' \\
         --out ../data_store/edgar_fundamentals/derived/identity_v2
     # 2. resolve

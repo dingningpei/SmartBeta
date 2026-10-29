@@ -1,10 +1,8 @@
-"""smart_beta — a factor-tilt portfolio research and production package.
+"""smart_beta — a factor-tilt portfolio research and production package (v2).
 
-Packages: ``panel`` (data), ``expr`` (factor expressions), ``backtest`` (sorts, long-short,
-statistics), ``search`` (walk-forward on stored series), ``atlas`` (template grids, bootstrap null,
-families).  v2 adds ``data``, ``factors``, ``evaluate``, ``portfolio``, ``forward``, ``agents``
-(see ``docs/planning/PLAN_V2_2026-10-26.md``).
+Packages: ``data``, ``factors``, ``evaluate``, ``portfolio``, ``forward``, ``agents``
+(see ``docs/planning/PLAN_V2_2026-10-26.md`` and ``CLAUDE.md``).
 
-The pre-2026-10-21 codebase is archived on the ``archive/legacy`` branch (tag ``v1-legacy-final``)
-and is not importable from this tree.
+v1 lives in git only: branch ``archive/legacy`` (tag ``v1-legacy-final``) and tag ``v1-core-final``
+(panel, expr, backtest, search, atlas); none of it is importable from this tree.
 """

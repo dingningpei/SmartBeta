@@ -2,6 +2,7 @@
 
 一条一段，倒序。每条写：日期、决定、依据、验收数字、未做的事。
 框架：`REFACTOR_FRAMEWORK_2026-10-21.md`；数据层设计：`PANEL_DESIGN.md`。
+**2026-10-29：** 下面各条引用的 v1 文件、代码、测试（含上面两份）已移出 master，原样在 tag `v1-core-final`（和分支 `archive/legacy`）；本地未进 git 的文件在 `../data_store/v1/`。
 
 ---
 

@@ -32,7 +32,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from smart_beta import factors
-from smart_beta.backtest.stats import mean_nw_t
+from smart_beta.evaluate.stats import mean_nw_t
 from smart_beta.data.qc import read_french
 from smart_beta.data.sources.edgar_fields import _git_head, _sha256
 from smart_beta.factors.compute import FUNCTIONS
