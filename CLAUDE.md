@@ -36,6 +36,11 @@ docs/planning/  计划与决定；docs/campaigns/ 每个 campaign 一份；docs/
 ## 4. 常用命令
 
 ```bash
+source ~/.secrets && .venv/bin/python -m smart_beta.forward.refresh --asof <月末最后交易日>     # 每月：抓数据并重建（约 2.5 小时，后台跑）
+.venv/bin/python -m smart_beta.forward.run_monthly --monthly ../data_store/forward/derived/<asof>/monthly/monthly.parquet \
+    --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' --asof <asof> --ledger smart_beta/forward/ledger
+.venv/bin/python -m smart_beta.forward.report --ledger smart_beta/forward/ledger --asof <asof> \
+    --entities ../data_store/forward/derived/<asof>/fields/entities.parquet --out docs/forward
 .venv/bin/python -m smart_beta.panel.build --jobs 6                         # 建 Panel（约 1 分钟）
 .venv/bin/python -m pytest tests/data tests/expr tests/panel tests/atlas -q   # 快测试（裸 .venv/bin/pytest 收集 tests/atlas 会报 No module named 'tests'）
 .venv/bin/pytest tests/backtest tests/search -q                              # realdata，约 15 分钟
@@ -72,6 +77,8 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 `portfolio/`（construct、composite、costs、backtest）→ `data_store/campaign1/portfolio_v1`；`evaluate/marginal.py`（逐个去掉，只报告）→ `marginal_v1`。
 结果（§4）：净主动 −4.0%/年，IR −0.50，前向预期 −0.25；去掉任一因子 IR 变化 ≤ 0.15。改规格（v1.1）由用户决定。
 
-下一步：等用户决定是否以组合规格 v1.1 进阶段 3 前向层（含 D-7：paper 计时是否从前向预期为负的规格开始），或先接增量数据层。
+2026-10-29 阶段 3（用户定：组合规格 v1.1 进 paper，D-7 计时不开始）：`data/sources/tiingo_eod.py`、`forward/refresh.py`（每月新目录重抓 + 按冻结规则重建）、`forward/run_monthly.py`（调用回测同一套函数，六个历史月逐位一致）、`forward/report.py`；协议见 campaigns/1.md §7。试跑（9-30、10-28，仓库外 `data_store/forward/dryrun/`）通过。
+
+下一步：2026-10-30 收盘后跑 refresh → run_monthly → report，写第一笔 ledger（`smart_beta/forward/ledger/2026-10-30/`）并提交；之后每月同样。
 
 已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
