@@ -25,7 +25,7 @@ docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/
 ../data_store/ 数据（仓库外，不进 git）：
   discovery_dataset_v1/{raw,derived,manifest}   冻结的价格与身份输入（v2 读）
   edgar_fundamentals/  monthly/  campaign1/  forward/  papers/  reference_*/   v2
-  v1/          v1 专用的产出与证据（atlas、panel、campaign3/4、reserve_sealed 等）
+  v1/          v1 专用的产出与证据（atlas、campaign3/4、reserve_sealed 等；说明见 ../data_store/README.md）
 ```
 
 ## 3. 规则
