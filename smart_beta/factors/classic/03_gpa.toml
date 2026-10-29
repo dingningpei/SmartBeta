@@ -8,6 +8,7 @@ definition = "(revenue TTM - cogs TTM) / total assets; both lines required; fina
 mechanism = "gross profit is the cleanest profitability measure and is under-priced"
 source = "Novy-Marx 2013, JFE 108(1); working paper (June 2012) §2.1 p.6 fn.2, §2.2 pp.9-11"
 fields = ["revenue", "cogs", "total_assets"]
+pdf = ["data_store/papers/novy_marx2013_wp2012-06.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "(REVT - COGS) / AT; financials (SIC 6xxx) excluded; FY data from end of June of the next year; VW quintiles on NYSE breakpoints, June rebalance"
 deviation = "(a) TTM, monthly, universe breakpoints; (b) financial flag is the current SIC, not historical"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.36

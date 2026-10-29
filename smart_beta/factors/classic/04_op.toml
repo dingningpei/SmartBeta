@@ -8,6 +8,7 @@ definition = "(operating income TTM - interest expense TTM, missing = 0) / BE; B
 mechanism = "profitable firms carry higher discount rates / persistence of profitability is under-priced"
 source = "Fama & French 2015, JFE 116(1); accepted manuscript (Oct 2014) p.6, Table 1 note, Table 4; French library RMW page"
 fields = ["operating_income", "interest_expense", "equity"]
+pdf = ["data_store/papers/fama_french2015_jfe_accepted.pdf"]   # see data_store/papers/PROVENANCE.md
 paper = "(revenue - COGS - SG&A - interest expense) / BE at FY t-1 end, sorted each June; library requires positive BE"
 deviation = "user 2026-10-27: operating income replaces revenue - COGS - SG&A (user decision, not a rule item); (a) TTM, monthly"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
 prior_sharpe = 0.41
