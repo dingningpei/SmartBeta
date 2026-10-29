@@ -6,7 +6,10 @@ direction = 1
 fn = "mom_12_1"
 definition = "compounded return over months t-11 .. t-1, all 11 present"
 mechanism = "under-reaction to information, disposition effect"
-source = "Jegadeesh & Titman 1993"
+source = "Jegadeesh & Titman 1993, JF 48(1), §I p.68, Table I p.70; window as Carhart 1997, JF 52(1), p.61 fn.3 (PR1YR) and French library Mom (prior 2-12)"
 fields = []
-prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)
+paper = "JT: J, K in {3,6,9,12} months, EW deciles, overlapping holdings, Panel B skips one week; Carhart / French: returns t-12 .. t-2 of the holding month, monthly"
+deviation = "none in the window (formation t-11 .. t-1 = holding month t-12 .. t-2); (a) quintiles on universe breakpoints"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe = 0.81
+prior_sharpe_note = "derived: Carhart PR1YR t 4.46 / sqrt(30.5 yrs, 1963-07 .. 1993-12); mean 0.82%/mo, sd 3.49%"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28

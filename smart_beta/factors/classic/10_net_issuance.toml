@@ -6,7 +6,10 @@ direction = -1
 fn = "net_issuance"
 definition = "log(ME t / ME t-12) - log(P t / P t-12), P split-adjusted without dividends"
 mechanism = "managers issue when over-valued and buy back when under-valued"
-source = "Pontiff & Woodgate 2008"
+source = "Pontiff & Woodgate 2008, JF 63(2), §I pp.923-924 eq.2, Table III pp.932-934 (author-hosted JF version)"
 fields = ["shares (via company_mcap)"]
-prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)
+paper = "ISSUE = ln(adj shares t-6) - ln(adj shares t-17), t = return month (11-month change lagged 6 months for CRSP reporting lags); CRSP shares; >20% changes reversed 95% within 3 months undone; FM regressions"
+deviation = "(b) the lag needs shares from 2014-09 (t-17 of 2016-02), eligibility starts 2015-01, so the construction as a whole cannot run on the full sample; the 11-month window alone would be buildable but is kept with the unlagged 12-month change; shares from 10-K/10-Q covers already lag; reversal filter not applied (fields frozen, rule 5)"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe = 1.21
+prior_sharpe_note = "derived: FM slope t -7.08 / sqrt(34 yrs, 1970-01 .. 2003-12); not a long-short portfolio"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28

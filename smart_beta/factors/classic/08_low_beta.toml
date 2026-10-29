@@ -6,7 +6,10 @@ direction = -1
 fn = "beta252"
 definition = "daily OLS beta over 252 sessions (>= 189) on the universe cap-weighted market"
 mechanism = "leverage-constrained investors bid up high-beta stocks (BAB)"
-source = "Frazzini & Pedersen 2014"
+source = "Frazzini & Pedersen 2014, JFE 111(1), §3.1 eqs 14-15 fn.14, §3.2 eqs 16-17, Table 3 (published)"
 fields = []
-prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)
+paper = "beta = corr x sd_i / sd_m; sd from 1-year daily log returns (>= 120 days), corr from 5-year overlapping 3-day log returns (>= 750 days); 0.6 x estimate + 0.4 x 1; BAB: median split, rank weights, each leg levered to beta 1, monthly"
+deviation = "(b) 5-year correlation needs prices from 2011, daily prices start 2015-01: 252-day OLS instead; shrinkage is monotone (no effect on sorts); beta-neutral BAB is a test design: read the card's CAPM alpha against the paper"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe = 0.78
+prior_sharpe_note = "reported: US BAB 1926-01 .. 2012-03, 0.70%/mo, t 7.12"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28

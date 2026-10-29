@@ -6,7 +6,10 @@ direction = 1
 fn = "bm"
 definition = "BE / ME; BE <= 0 excluded"
 mechanism = "distress / risk compensation, or over-pessimism about weak firms"
-source = "Fama & French 1992"
+source = "Fama & French 1992, JF 47(2), p.429 §I.A, Table III-IV notes (published); BE detail Fama & French 1993, JFE 33(1), p.8"
 fields = ["equity"]
-prior_sharpe = "not set: fill in while checking the original paper"
-verified = false   # LLM checks against the cited paper (PLAN D-11, campaigns/1.md §1 rule)
+paper = "BE = common equity (Compustat 60) + balance-sheet deferred taxes (FF93 adds ITC, subtracts preferred); ME at December t-1; FY t-1 data used July t .. June t+1; negative BE excluded; EW deciles"
+deviation = "(b) no deferred-tax, ITC or preferred line in fields_v1_1; (a) ME at month-end t, monthly, universe breakpoints"   # (a) frequency/sample, (b) data-forced, campaigns/1.md §1 rule
+prior_sharpe = 1.09
+prior_sharpe_note = "derived: FM slope t 5.71 / sqrt(27.5 yrs, 1963-07 .. 1990-12); not a long-short portfolio (D10-D1 1.53%/mo, no t reported)"
+verified = true   # LLM read the cited paper's construction (PLAN D-11), 2026-10-28
