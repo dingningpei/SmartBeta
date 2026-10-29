@@ -35,15 +35,21 @@ def cap_weights(w: np.ndarray, cap: float = CAP) -> np.ndarray:
     return w
 
 
+def holdings_month(score: pd.Series, mcap: pd.Series, held: set, buy: float = BUY, keep: float = KEEP,
+                   cap: float = CAP) -> pd.Series:
+    """One month's target weights.  ``score`` and ``mcap`` are key-indexed over that month's benchmark;
+    ``held`` is last month's holdings (the forward layer reads it from the ledger)."""
+    pct = score.dropna().rank(pct=True, method="first")
+    names = sorted(set(pct.index[pct > 1 - buy]) | {k for k in held if pct.get(k, 0.0) > 1 - keep})
+    return pd.Series(cap_weights(mcap.reindex(names).to_numpy(), cap), index=names)
+
+
 def holdings(bench: pd.DataFrame, score: pd.Series, mcap: pd.Series, buy: float = BUY, keep: float = KEEP,
              cap: float = CAP) -> dict[pd.Timestamp, pd.Series]:
     """date -> target weights (key-indexed).  ``score`` and ``mcap`` are indexed by (date, key)."""
     out, held = {}, set()
     for d, g in bench.groupby("date", sort=True):
-        s = score.reindex(pd.MultiIndex.from_product([[d], g["key"]])).droplevel(0).dropna()
-        pct = s.rank(pct=True, method="first")
-        names = sorted(set(pct.index[pct > 1 - buy]) | {k for k in held if pct.get(k, 0.0) > 1 - keep})
-        cap_d = mcap.reindex(pd.MultiIndex.from_product([[d], names])).to_numpy()
-        out[d] = pd.Series(cap_weights(cap_d, cap), index=names)
-        held = set(names)
+        idx = pd.MultiIndex.from_product([[d], g["key"]])
+        out[d] = holdings_month(score.reindex(idx).droplevel(0), mcap.reindex(idx).droplevel(0), held, buy, keep, cap)
+        held = set(out[d].index)
     return out
