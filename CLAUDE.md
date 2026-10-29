@@ -66,12 +66,12 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 2026-10-28 阶段 1：`docs/campaigns/1.md`（十个假设先写定，再出结果）。月度层 `data/monthly.py` → `data_store/monthly/m_v1`
 （用户定：top-3000 + dv63 ≥ $2M；月度层，日度 Panel 不动、放开全部 key 推到阶段 2）；因子 `factors/classic/*.toml` + `factors/compute.py`；
 卡片 `evaluate/classic.py` → `data_store/campaign1/cards/`。结果：按事先方向没有一个 t ≥ 2（低 β −2.21 反向，应计 1.80），同期 French HML/CMA/Mom ≈ 0。
-用户 2026-10-28 改为 LLM 核对原文（PLAN D-11，规则在 campaigns/1.md §1 末）：十个全部 `verified = true`；唯一 (c) 项是资产增长（CGS 剔除金融股），因子定义 v1.1 已跑（campaigns §5）：卡片 VW t 0.34 → 0.42，组合 IR −0.50 → −0.48，金融超配 +17.4% → +21.3%。
+用户 2026-10-28 改为 LLM 核对原文（PLAN D-11，规则在 campaigns/1.md §1 末）：十个全部 `verified = true`；唯一 (c) 项是资产增长（CGS 剔除金融股），因子定义 v1.1 已跑（campaigns §5）：卡片 VW t 0.34 → 0.42，组合 IR −0.50 → −0.48，金融超配 +17.4% → +21.3%。组合规格 v1.1（用户定：缺失秩补 0.5，§6）：IR −0.45，前向预期 −0.22，金融超配 +11.4%。
 
 2026-10-28 阶段 2：用户定 D-2 市值加权 top-1000、D-9 秩平均、十个因子全进、持仓 top-1000 内综合分前 20%（规格 `campaigns/1.md` §3，先于结果提交）。
 `portfolio/`（construct、composite、costs、backtest）→ `data_store/campaign1/portfolio_v1`；`evaluate/marginal.py`（逐个去掉，只报告）→ `marginal_v1`。
 结果（§4）：净主动 −4.0%/年，IR −0.50，前向预期 −0.25；去掉任一因子 IR 变化 ≤ 0.15。改规格（v1.1）由用户决定。
 
-下一步：等用户对 v1 的决定（改规格 / 接增量数据层）后再推进；阶段 3 前向层要等一个用户认可的规格。
+下一步：等用户决定是否以组合规格 v1.1 进阶段 3 前向层（含 D-7：paper 计时是否从前向预期为负的规格开始），或先接增量数据层。
 
 已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
