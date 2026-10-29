@@ -68,6 +68,10 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 卡片 `evaluate/classic.py` → `data_store/campaign1/cards/`。结果：按事先方向没有一个 t ≥ 2（低 β −2.21 反向，应计 1.80），同期 French HML/CMA/Mom ≈ 0。
 十个定义 `verified = false`，待用户核对原文。
 
-下一步：阶段 2 组合（PLAN §5）。待用户定 D-2 基准（建议市值加权 top-1000）与 D-9 复合规则（建议秩平均）；`evaluate/marginal.py` 决定哪些因子进组合。
+2026-10-28 阶段 2：用户定 D-2 市值加权 top-1000、D-9 秩平均、十个因子全进、持仓 top-1000 内综合分前 20%（规格 `campaigns/1.md` §3，先于结果提交）。
+`portfolio/`（construct、composite、costs、backtest）→ `data_store/campaign1/portfolio_v1`；`evaluate/marginal.py`（逐个去掉，只报告）→ `marginal_v1`。
+结果（§4）：净主动 −4.0%/年，IR −0.50，前向预期 −0.25；去掉任一因子 IR 变化 ≤ 0.15。改规格（v1.1）由用户决定。
+
+下一步：等用户对 v1 的决定（改规格 / 核对定义 / 接增量数据层）后再推进；阶段 3 前向层要等一个用户认可的规格。
 
 已知：`tests/expr::test_rolling_matches_pandas[2-std]` 在 pandas 2.3.3 下差 8e-12（4/10752 格），与改动无关。
