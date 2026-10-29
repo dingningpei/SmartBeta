@@ -24,7 +24,9 @@ def op(m: pd.DataFrame) -> pd.Series:
 
 
 def asset_growth(m: pd.DataFrame) -> pd.Series:
-    return (m["total_assets"] / m["total_assets_l12"] - 1).where(m["total_assets_l12"] > 0)
+    # v1.1 (campaigns/1.md §1 rule (c)): CGS 2008 excludes financials; v1 had only TA_l12 > 0
+    ok = ~m["is_financial"] & (m["total_assets"] > 0) & (m["total_assets_l12"] > 0)
+    return (m["total_assets"] / m["total_assets_l12"] - 1).where(ok)
 
 
 def mom_12_1(m: pd.DataFrame) -> pd.Series:
