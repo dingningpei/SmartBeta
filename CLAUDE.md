@@ -66,7 +66,7 @@ ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个
 2026-10-28 阶段 1：`docs/campaigns/1.md`（十个假设先写定，再出结果）。月度层 `data/monthly.py` → `data_store/monthly/m_v1`
 （用户定：top-3000 + dv63 ≥ $2M；月度层，日度 Panel 不动、放开全部 key 推到阶段 2）；因子 `factors/classic/*.toml` + `factors/compute.py`；
 卡片 `evaluate/classic.py` → `data_store/campaign1/cards/`。结果：按事先方向没有一个 t ≥ 2（低 β −2.21 反向，应计 1.80），同期 French HML/CMA/Mom ≈ 0。
-用户 2026-10-28 改为 LLM 核对原文（PLAN D-11，规则在 campaigns/1.md §1 末）：7 个 `verified = true`，E/P、资产增长、应计待原文全文；无 (c) 项，定义不变。
+用户 2026-10-28 改为 LLM 核对原文（PLAN D-11，规则在 campaigns/1.md §1 末）：7 个 `verified = true`，E/P、资产增长、应计待原文全文；已核 7 个无 (c) 项、定义不变；资产增长若原文确认剔除金融股与负权益则为 (c)。
 
 2026-10-28 阶段 2：用户定 D-2 市值加权 top-1000、D-9 秩平均、十个因子全进、持仓 top-1000 内综合分前 20%（规格 `campaigns/1.md` §3，先于结果提交）。
 `portfolio/`（construct、composite、costs、backtest）→ `data_store/campaign1/portfolio_v1`；`evaluate/marginal.py`（逐个去掉，只报告）→ `marginal_v1`。
