@@ -1,0 +1,57 @@
+# STATUS · smart_beta
+
+> 每次会话结束前更新本文件的「上次做到哪」和「下一步」，随代码一起 commit。
+> 状态：**活跃，等用户决定** | 分支 `master` | 更新于 2026-11-12（从 CLAUDE.md §5 迁来，摘要由 Claude 整理，请校对）
+
+## 当前目标
+阶段 3 前向跟踪：组合规格 v1.1 进 paper，每月按冻结规则重抓、重建、记账（协议 `docs/campaigns/1.md` §7）。D-7 计时尚未开始。
+
+## 上次做到哪（2026-10-29）
+- 阶段 0（数据基础 6 步）、阶段 1（十个假设的因子卡片）、阶段 2（组合 v1 / v1.1，IR ≈ −0.5，前向预期 −0.22）、阶段 3 代码（`forward/refresh.py`、`run_monthly.py`、`report.py`）全部完成。
+- 试跑通过两次（9-30、10-28），仓库外 `data_store/forward/dryrun/{ledger,ledger2}`，报告 `dryrun/reports/2026-10-28.md`。
+- `run_monthly` 已加保护：拒绝未打 tag 的 HEAD、检查 formation month、对价格抓取做 hash、列出缺失收益。
+- master 已清成 v2 only（v1 核心移出，tag `v1-core-final`）。
+- tag `fwd-2026-10-30` 现指向 01487a0，HEAD 领先它 4 个 commit。
+
+## 下一步
+- **下一步**：**10-31 的正式 ledger 没有写**（`smart_beta/forward/ledger/` 不存在），决定仍悬着：是只试跑（`--ledger ../data_store/forward/dryrun/... --allow-dirty`，主线转阶段 4），还是补写正式 ledger。若补写，先把 `fwd-2026-10-30` 移到实际运行的提交。
+- 11 月底的下一次 formation 前把这个决定定下来，否则又会错过。
+- 阶段 4 是什么，定下来后写进 `docs/campaigns/`。
+
+## 待我决定
+- 前向预期为负的规格 v1.1，到底正式记账还是继续 dryrun。
+- v1 universe 把 WMT、V、GOOG 判为非普通股的问题，单独会话是否已收口。
+
+---
+
+## 历史：阶段 0–3 详细记录（原 CLAUDE.md §5，2026-10-26 至 10-29）
+
+阶段 0 已做：legacy/confirm 移出树（archive/legacy, v1-legacy-final）；仓库外副本与旧 atlas 已删；`c4m1e_runs` → `data_store/campaign4/`；
+`data/sources/edgar_companyfacts.py` 写好（抓取只能在 Mac 上跑，VM/云容器连不到 sec.gov）。
+2026-10-27：第 2 步 `data/sources/edgar_fields.py`（aa26b7f）与第 3 步 `agents/field_mapper.py`（868826d）已写好，在 6 家 probe 样本上测过；
+第 1 步抓取已完成（1,636 家），全量 build（`derived/fields_v1`）与 scan（`mapper/`）已跑；classify 待 `ANTHROPIC_API_KEY`，用法见两个模块的 docstring。
+清洗（用户 2026-10-27 批准）：股数 < 1 万丢弃；千倍/百万倍尺度跳变拒绝、连续两次在新水平才改认；**偏离第 2 步原文**：dei 股数缺失时回退到同一申报的 WA 基本股数（`method="WA"`）；
+科目交替保留并披露；股数陈旧不屏蔽（`shares_asof` 给 universe 层）。
+第 4 步 data card 已出（`docs/cards/data_card_edgar_v1.md`，`smart_beta/data/qc.py edgar`）。用户 2026-10-27 批准加第 11 个科目营业利润，
+RMW 的 OP 改为 (营业利润 − 利息) ÷ 账面权益。结果：道指 30 必需科目一致率 92.4%，HML 0.94、RMW 0.85、CMA 0.84，**fields_v1 已冻结**
+（manifest git_head a357c2b）。另发现 v1 universe 把 WMT、V、GOOG 等判为非普通股排除，已开单独会话处理。
+2026-10-28：第 5 步完成。`data/identity.py` 把全部 10,353 个 key 映射到 CIK（`derived/identity_v2`，MAPPED 5,949）；
+`data/eligibility.py` 生成每月普通股与主股类表（`derived/eligibility_v1`，每 CIK 一个 key，排除 SPAC 和市值可疑的公司，每月 3,021–3,897 个主股类）；
+**fields_v1_1 已冻结**（规则同 v1，5,375 个 CIK；道指 30 一致率 92.1%，HML 0.96、RMW 0.87、CMA 0.81，FF 断点改为 6 月市值前 1000 名），见 data card §6。
+下游 universe（top-3000 + 流动性下限，D-8）读 `eligibility_v1_1/eligibility.parquet` 的 `primary` 和 `company_mcap`。
+第 6 步完成：`backtest/keyed.long_short_masked` 是唯一的多空实现，`sort.long_short` 是薄包装；旧循环冻结在 `tests/backtest/reference_sort.py`，
+两个入口对它逐位一致（`tests/backtest` + `tests/search` 25 个全过，含 C3 legacy 等价和 M1e 回放）。阶段 0 的 6 步全部完成。（这部分 v1 核心 2026-10-29 移出 master，见 tag `v1-core-final`。）
+ADS 比例（用户 2026-10-28 决定人工表）：`data/ads_ratios.csv` 14 个 key，`eligibility.py` 按股数截止日期把市值除以比例，
+输出 `derived/eligibility_v1_1`（下游改读这个；v1 保留作记录），披露见 data card §6 第 2 条。
+阶段 0 各步的细节见 git log（f58e4e9 之前）与 data card。
+
+2026-10-28 阶段 1：`docs/campaigns/1.md`（十个假设先写定，再出结果）。月度层 `data/monthly.py` → `data_store/monthly/m_v1`
+（用户定：top-3000 + dv63 ≥ $2M；月度层，日度 Panel 不动、放开全部 key 推到阶段 2）；因子 `factors/classic/*.toml` + `factors/compute.py`；
+卡片 `evaluate/classic.py` → `data_store/campaign1/cards/`。结果：按事先方向没有一个 t ≥ 2（低 β −2.21 反向，应计 1.80），同期 French HML/CMA/Mom ≈ 0。
+用户 2026-10-28 改为 LLM 核对原文（PLAN D-11，规则在 campaigns/1.md §1 末）：十个全部 `verified = true`；唯一 (c) 项是资产增长（CGS 剔除金融股），因子定义 v1.1 已跑（campaigns §5）：卡片 VW t 0.34 → 0.42，组合 IR −0.50 → −0.48，金融超配 +17.4% → +21.3%。组合规格 v1.1（用户定：缺失秩补 0.5，§6）：IR −0.45，前向预期 −0.22，金融超配 +11.4%。
+
+2026-10-28 阶段 2：用户定 D-2 市值加权 top-1000、D-9 秩平均、十个因子全进、持仓 top-1000 内综合分前 20%（规格 `campaigns/1.md` §3，先于结果提交）。
+`portfolio/`（construct、composite、costs、backtest）→ `data_store/campaign1/portfolio_v1`；`evaluate/marginal.py`（逐个去掉，只报告）→ `marginal_v1`。
+结果（§4）：净主动 −4.0%/年，IR −0.50，前向预期 −0.25；去掉任一因子 IR 变化 ≤ 0.15。改规格（v1.1）由用户决定。
+
+2026-10-29 阶段 3（用户定：组合规格 v1.1 进 paper，D-7 计时不开始）：`data/sources/tiingo_eod.py`、`forward/refresh.py`（每月新目录重抓 + 按冻结规则重建）、`forward/run_monthly.py`（调用回测同一套函数，六个历史月逐位一致）、`forward/report.py`；协议见 campaigns/1.md §7。试跑（9-30、10-28，仓库外 `data_store/forward/dryrun/`）通过。
