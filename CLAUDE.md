@@ -1,5 +1,6 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
+**2026-11-12：全项目审查与 v3 设计提案在 `docs/planning/REVIEW_V3_2026-11-12.md`，待用户定；定之前本文件的规则照旧。**
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
 每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
 （tag `v1-legacy-final`）；v1 核心（panel / expr / backtest / search / atlas）及其测试和全部 v1 文档到 tag `v1-core-final` 为止（用户 2026-10-29 移出 master）。
