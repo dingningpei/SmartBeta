@@ -36,12 +36,14 @@ def sample(m: pd.DataFrame) -> pd.DataFrame:
     return m[(m["date"] >= FIRST_FORMATION) & (m["date"] <= LAST_FORMATION)]
 
 
-def run(m: pd.DataFrame, score: pd.Series) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Monthly series (indexed by holding month) and the target weights (date, key, w)."""
+def run(m: pd.DataFrame, score: pd.Series | None, targets: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Monthly series (indexed by holding month) and the target weights (date, key, w).  ``targets``
+    (date -> weights) replaces the spec-v1 holdings rule, e.g. ``construct.tilt_targets``."""
     m = sample(m)
     idx = m.set_index(["date", "key"])
     bench = construct.benchmark(m)
-    targets = construct.holdings(bench, score, idx["company_mcap"])
+    if targets is None:
+        targets = construct.holdings(bench, score, idx["company_mcap"])
     ret, dv = idx["ret_fwd"], idx["dv63"]
     rows, drift = [], pd.Series(dtype=float)
     for d, w in targets.items():
@@ -120,3 +122,29 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def implementation(s: pd.DataFrame, weights: pd.DataFrame, m: pd.DataFrame, ents: pd.DataFrame, rf: pd.Series) -> dict:
+    """What a spec is accepted on (campaigns/3.md): exposures, risk, cost and executability.  No mean
+    active return and no information ratio in here."""
+    import statsmodels.api as sm
+    ms = sample(m)
+    b = construct.benchmark(ms).merge(ms[["date", "key", "cik", "rank", "beta252"]], on=["date", "key"])
+    x = b.merge(weights.rename(columns={"w": "wp"}), on=["date", "key"], how="left").fillna({"wp": 0.0})
+    x["act"] = x["wp"] - x["w"]
+    x["sic2"] = x["cik"].map(construct.sic2(ents.set_index("cik")["sic"])).fillna("unknown")
+    x["bucket"] = pd.cut(x["rank"], [0, 10, 50, 200, 500, 1000], labels=["top10", "11-50", "51-200", "201-500", "501-1000"])
+    by = lambda col: x.groupby(["date", col], observed=True)["act"].sum().unstack(fill_value=0.0)
+    sec, buc = by("sic2"), by("bucket")
+    r = rf.reindex(s.index)
+    beta = float(sm.OLS(s["net"] - r, sm.add_constant(s["bench"] - r)).fit().params.iloc[1])
+    held = weights[weights["w"] > 0]
+    half = held.groupby("date")["w"].apply(lambda w: float(w.sort_values().iloc[:len(w) // 2].sum()))
+    return {"beta_realized": beta, "tracking_error_ann": float(s["active"].std() * np.sqrt(12)),
+            "turnover_one_way_ann": float(s["turnover"].iloc[1:].mean() * 12), "cost_drag_ann": float(s["cost"].iloc[1:].mean() * 12),
+            "active_beta_exante_mean_abs": float(x.assign(e=x["act"] * x["beta252"].fillna(1.0)).groupby("date")["e"].sum().abs().mean()),
+            "sic2_worst_mean_abs_active": float(sec.abs().mean().max()), "sic2_worst_month_abs_active": float(sec.abs().max().max()),
+            "bucket_mean_active": {k: float(v) for k, v in buc.mean().items()},
+            "top10_mean_abs_active": float(buc["top10"].abs().mean()),
+            "names_mean": float(held.groupby("date").size().mean()), "min_weight_median": float(held.groupby("date")["w"].min().median()),
+            "smallest_half_weight_mean": float(half.mean())}
