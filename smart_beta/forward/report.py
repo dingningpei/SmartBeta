@@ -38,7 +38,8 @@ def render(ledger: Path, asof: str, ents: pd.DataFrame) -> str:
              "前十：" + "、".join(f"{r.ticker} {r.w:.1%}（基准 {r.w_b:.1%}）" for r in top.itertuples()) + "。",
              "主动权重（SIC 大类）：" + ("、".join(f"{k} {v:+.1%}" for k, v in act.items() if abs(v) >= 0.005) or "各类都在 ±0.5% 以内") + "。",
              (lambda c: f"**当月检查（campaigns/3.md §5）。** 事前 β 主动暴露 {c['active_beta_abs']:.4f}，两位 SIC 最差一组 {c['sic2_worst_abs_active']:.2%}，"
-                        f"市值档最差一档 {c['size_bucket_worst_abs_active']:.2%}，持仓 {c['names']} 只；{'都在带内' if c['ok'] else '**有项目出带**'}。")(man["checks"])
+                        f"市值档最差一档 {c['size_bucket_worst_abs_active']:.2%}，单票最大主动权重 {c.get('single_name_max_abs_active', float('nan')):.2%}"
+                        f"（最大单票权重 {c.get('single_name_max_weight', float('nan')):.2%}），持仓 {c['names']} 只；{'都在带内' if c['ok'] else '**有项目出带**'}。")(man["checks"])
              if "checks" in man else "", "",
              f"**交易。** 单边换手 {man['turnover_one_way']:.1%}，{len(t)} 笔，按分档估计成本 {man['cost'] * 1e4:.1f} bps（只用权重，不含股数与金额）。", ""]
     rf = ledger / "realized.csv"

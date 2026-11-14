@@ -9,7 +9,7 @@ The monthly layer must carry the lag columns of ``data.monthly.lag_columns`` (L-
 Checks before anything is written: the formation month has at least ``MIN_UNIVERSE`` universe names
 and at most ``MAX_RET_MISSING`` of them lack a return (a fetch before the close leaves holes); the
 formed portfolio is inside ``specs.MONTH_BANDS`` (ex-ante active beta, worst two-digit SIC and size-bucket
-active weight, names held) unless ``--accept-checks``; the commit is tagged and the tree clean (rule 7)
+active weight, largest single-name active weight, names held) unless ``--accept-checks``; the commit is tagged and the tree clean (rule 7)
 unless ``--allow-dirty``.
 
 Usage (from main/; the tree must be clean unless ``--allow-dirty``, which only a dry run uses)::
@@ -75,9 +75,12 @@ def month_checks(month: pd.DataFrame, w: pd.Series, bench: pd.DataFrame, sector_
     v = {"active_beta_abs": float(abs((x["act"] * x["beta252"].fillna(1.0)).sum())),
          "sic2_worst_abs_active": float(x.groupby(x["cik"].map(sector_of_cik).fillna("unknown"))["act"].sum().abs().max()),
          "size_bucket_worst_abs_active": float(by_bucket.abs().max()), "names": int((w > 0).sum()),
+         "single_name_max_abs_active": float(x["act"].abs().max()), "single_name_max_weight": float(w.max()),
+         "active_share": float(x["act"].abs().sum() / 2),
          "size_bucket_active": {k: float(a) for k, a in by_bucket.items()}}
     v["ok"] = bool(v["active_beta_abs"] <= MONTH_BANDS["active_beta_abs"] and v["sic2_worst_abs_active"] <= MONTH_BANDS["sic2_worst_abs_active"]
-                   and v["size_bucket_worst_abs_active"] <= MONTH_BANDS["size_bucket_worst_abs_active"] and v["names"] >= MONTH_BANDS["names_min"])
+                   and v["size_bucket_worst_abs_active"] <= MONTH_BANDS["size_bucket_worst_abs_active"] and v["names"] >= MONTH_BANDS["names_min"]
+                   and v["single_name_max_abs_active"] <= MONTH_BANDS["single_name_max_abs_active"])
     return v
 
 
