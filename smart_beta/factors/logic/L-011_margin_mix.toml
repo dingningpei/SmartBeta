@@ -21,5 +21,5 @@ series = "none"
 
 [redundancy]
 nearest = "gpa"
-r2 = 0.148
+r2 = 0.148                     # pre-sample gate; on the monthly layer against all ten registered characteristics: 0.09
 notes = ""

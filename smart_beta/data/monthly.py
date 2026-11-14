@@ -48,6 +48,7 @@ DV_FLOOR = 2e6
 WINDOW = 252
 MIN_DAYS = 189
 FIELDS = ("equity", "total_assets", "revenue", "cogs", "operating_income", "interest_expense", "net_income", "cfo")
+LAG_FIELDS = ("revenue", "cogs", "net_income")       # m_v1_1: value, period end and XBRL concept now and one year earlier
 
 
 def read_daily(path: str | Path, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
@@ -94,6 +95,57 @@ def rolling_vol_beta(R: np.ndarray, mkt: np.ndarray, ends: np.ndarray) -> tuple[
             vol[i] = np.where(good, np.sqrt(var_r), np.nan)
             beta[i] = np.where(good, cov / var_m, np.nan)
     return vol, beta
+
+
+def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str]) -> dict[str, np.ndarray]:
+    """(M, K) grids for ``LAG_FIELDS``: ``<f>_pe`` / ``<f>_cc`` = period end and XBRL concept (integer code)
+    of the value in force at each date; ``<f>_l12`` / ``<f>_pe_l12`` / ``<f>_cc_l12`` = value, period end and
+    concept of the same field for the period ending one year (365 +- 15 days) before that period end, as
+    first reported and already available at the date.  The lag is matched on the period, not on the
+    calendar: an as-of lookup one year back returns a period 9 or 15 months earlier whenever the two
+    years' filings fall on different sides of the date.  ``events`` needs ``period_end`` and ``concept``."""
+    ev = events.assign(concept_code=pd.factorize(events["concept"])[0].astype(float))
+    now = dates.to_numpy().astype("datetime64[ns]")
+    kidx = {k: j for j, k in enumerate(keys)}
+    out = {}
+    for f in LAG_FIELDS:
+        pe_now = asof_matrix(ev, f, now, keys, column="period_end")
+        out[f"{f}_pe"], out[f"{f}_cc"] = pe_now, asof_matrix(ev, f, now, keys, column="concept_code")
+        val = np.full(pe_now.shape, np.nan)
+        cc = np.full(pe_now.shape, np.nan)
+        pel = np.full(pe_now.shape, np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
+        e = ev[ev["field"] == f].sort_values(["key", "period_end", "available"]).drop_duplicates(["key", "period_end"])
+        for key, g in e.groupby("key", sort=False):
+            j = kidx.get(key)
+            if j is None:
+                continue
+            pes = g["period_end"].to_numpy().astype("datetime64[D]")
+            avail = g["available"].to_numpy().astype("datetime64[ns]")
+            tgt = pe_now[:, j].astype("datetime64[D]") - np.timedelta64(365, "D")
+            i = np.clip(np.searchsorted(pes, tgt), 0, len(pes) - 1)
+            i = np.where((i > 0) & (np.abs(pes[np.maximum(i - 1, 0)] - tgt) < np.abs(pes[i] - tgt)), i - 1, i)
+            ok = ~np.isnat(tgt) & (np.abs(pes[i] - tgt) <= np.timedelta64(15, "D")) & (avail[i] <= now)
+            val[ok, j], cc[ok, j] = g["value"].to_numpy()[i[ok]], g["concept_code"].to_numpy()[i[ok]]
+            pel[ok, j] = g["period_end"].to_numpy().astype("datetime64[ns]")[i[ok]]
+        out[f"{f}_l12"], out[f"{f}_pe_l12"], out[f"{f}_cc_l12"] = val, pel, cc
+    return out
+
+
+def augment(m: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+    """A monthly layer built before ``LAG_FIELDS`` existed, with those columns added (no price reload).
+    Refuses if recomputing the columns the layer already has does not give the same values."""
+    dates, keys = pd.DatetimeIndex(sorted(m["date"].unique())), sorted(m["key"].unique())
+    r, c = dates.get_indexer(m["date"]), pd.Index(keys).get_indexer(m["key"])
+    d64 = dates.to_numpy().astype("datetime64[ns]")
+    check = {f: asof_matrix(events, f, d64, keys) for f in LAG_FIELDS}
+    check["total_assets_l12"] = asof_matrix(events, "total_assets", (dates - pd.DateOffset(years=1)).to_numpy(), keys)
+    for name, a in check.items():
+        if not np.array_equal(a[r, c], m[name].to_numpy(), equal_nan=True):
+            raise ValueError(f"{name}: recomputed values differ from the layer; events and layer do not match")
+    out = m.copy()
+    for name, a in lag_columns(events, dates, keys).items():
+        out[name] = a[r, c]
+    return out
 
 
 def build(e: pd.DataFrame, events: pd.DataFrame, ents: pd.DataFrame, identity: pd.DataFrame,
@@ -155,6 +207,8 @@ def build(e: pd.DataFrame, events: pd.DataFrame, ents: pd.DataFrame, identity: p
 
     grid = {"ret": ret, "ret_fwd": ret_fwd, "mom_12_1": mom, "vol252": vol, "beta252": beta,
             "px": px_m, "px_l12": lag12(px_m), "me_l12": lag12(me), **fund}
+    if {"period_end", "concept"} <= set(events.columns):
+        grid |= lag_columns(events, dates, keys)
     r, c = dates.get_indexer(p["date"]), p["key"].map(kidx).to_numpy()
     out = p[["date", "key", "cik", "company_mcap", "dv63", "rank", "universe"]].reset_index(drop=True)
     for name, a in grid.items():
@@ -186,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     e = pd.read_parquet(a.eligibility)
     fdir = Path(a.fields)
-    events = pd.read_parquet(fdir / "events.parquet", columns=["key", "field", "available", "value"])
+    events = pd.read_parquet(fdir / "events.parquet", columns=["key", "field", "available", "value", "period_end", "concept"])
     ents = pd.read_parquet(fdir / "entities.parquet")
     idm = pd.read_parquet(a.identity)
     asg_path = _latest(a.assignment)

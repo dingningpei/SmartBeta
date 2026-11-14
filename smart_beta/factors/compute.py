@@ -51,8 +51,27 @@ def net_issuance(m: pd.DataFrame) -> pd.Series:
         return pd.Series(np.log(m["company_mcap"] / m["me_l12"]) - np.log(m["px"] / m["px_l12"]), index=m.index)
 
 
+def margin_mix(m: pd.DataFrame) -> pd.Series:
+    """L-011 (factors/batch1/11_margin_mix.toml): 2 x change in gross margin - change in net margin, TTM
+    now against TTM one year earlier.  Valid only when, for revenue, cogs and net income: the concept is
+    the same now and then; the three share a period end (5 days) at both dates; the two period ends are
+    350-380 days apart; the current one is at most 456 days old.  Non-financials (the first link was run
+    on non-financials).  Needs the m_v1_1 lag columns."""
+    F = ("revenue", "cogs", "net_income")
+    days = lambda a, b: (m[a] - m[b]).dt.days
+    ok = ~m["is_financial"] & (m["revenue"] > 0) & (m["revenue_l12"] > 0)
+    for f in F:
+        ok &= m[f"{f}_cc"].notna() & (m[f"{f}_cc"] == m[f"{f}_cc_l12"])
+    for f in F[1:]:
+        ok &= (days(f"{f}_pe", "revenue_pe").abs() <= 5) & (days(f"{f}_pe_l12", "revenue_pe_l12").abs() <= 5)
+    ok &= days("revenue_pe", "revenue_pe_l12").between(350, 380) & ((m["date"] - m["revenue_pe"]).dt.days <= 456)
+    gm, gm_l = (m["revenue"] - m["cogs"]) / m["revenue"], (m["revenue_l12"] - m["cogs_l12"]) / m["revenue_l12"]
+    nm, nm_l = m["net_income"] / m["revenue"], m["net_income_l12"] / m["revenue_l12"]
+    return (2 * (gm - gm_l) - (nm - nm_l)).where(ok)
+
+
 def log_me(m: pd.DataFrame) -> pd.Series:
     return np.log(m["company_mcap"])
 
 
-FUNCTIONS = {f.__name__: f for f in (bm, ep, gpa, op, asset_growth, mom_12_1, vol252, beta252, accruals, net_issuance, log_me)}
+FUNCTIONS = {f.__name__: f for f in (bm, ep, gpa, op, asset_growth, mom_12_1, vol252, beta252, accruals, net_issuance, log_me, margin_mix)}

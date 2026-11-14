@@ -164,11 +164,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ("monthly", "french5", "french-mom", "out"):
         ap.add_argument(f"--{a}", required=True)
-    ap.add_argument("--only", nargs="*", help="factor names (default: all of classic/)")
+    ap.add_argument("--only", nargs="*", help="factor names (default: all of the family)")
+    ap.add_argument("--family", default="classic", help="factor family directory (classic | batch1)")
     a = ap.parse_args(argv)
     m = pd.read_parquet(a.monthly)
     ff = read_french(a.french5)
-    specs = [s for s in factors.load("classic") if not a.only or s["name"] in a.only]
+    specs = [s for s in factors.load(a.family) if not a.only or s["name"] in a.only]
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cards, series = [], {}
