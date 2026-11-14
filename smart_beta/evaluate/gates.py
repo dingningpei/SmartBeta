@@ -123,6 +123,6 @@ def first_link(panel: pd.DataFrame, x: str, sign: int, controls: tuple[str, ...]
             hits = int(np.sum((np.sign(c) == sign) & (np.abs(t) >= T_LINE)))
         else:
             hits = int(max(np.sum((c > 0) & (t >= T_LINE)), np.sum((c < 0) & (t <= -T_LINE))))
-        out[spec] = {"hits": hits, "of": len(res), "t": [round(float(v), 2) for v in t], "n": int(np.nanmean([r[2] for r in res]))}
+        out[spec] = {"hits": hits, "of": len(res), "t": [round(float(v), 2) for v in t], "n": int(np.nanmean([r[2] for r in res])), "n_min": int(min(r[2] for r in res))}
         out["pass"] = bool(out["pass"] and hits >= need)
     return out

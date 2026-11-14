@@ -67,6 +67,22 @@ def test_annual_panel_profit_pairs_and_consecutive_years():
     np.testing.assert_allclose(row["sales_growth"], 120.0 / 110.0 - 1)
 
 
+def test_annual_panel_lags_and_same_concept_flag():
+    rows = []
+    for i, fy in enumerate(range(2011, 2016)):
+        end = pd.Timestamp(f"{fy}-12-31")
+        for field, method, v, concept in (("net_income", "FY", 10.0, "NetIncomeLoss"), ("total_assets", "INSTANT", 2e8, "Assets"),
+                                          ("revenue", "FY", 100.0 + 10 * i, "Revenues" if fy < 2013 else "SalesRevenueNet")):
+            rows.append({"cik": 1, "field": field, "period_end": end, "value": v, "form": "10-K", "method": method, "concept": concept})
+    ents = pd.DataFrame({"cik": [1], "is_financial": [False]})
+    p = gates.annual_panel(pd.DataFrame(rows), ents, lags=("revenue", "net_income")).set_index("fy")
+    assert list(p.index) == [2012, 2013, 2014]                                   # same rows as without lags
+    np.testing.assert_allclose(p["revenue_l"], [100.0, 110.0, 120.0])
+    np.testing.assert_allclose(p["net_income_l"], [10.0, 10.0, 10.0])
+    assert list(p["revenue_same"]) == [True, False, True]                        # 2013 switches concept
+    assert list(p["net_income_same"]) == [True, True, True]
+
+
 @pytest.mark.realdata
 @pytest.mark.skipif(not FIELDS_DIR.exists(), reason="needs ../data_store")
 def test_packaged_first_link_reproduces_the_recorded_v2_run():

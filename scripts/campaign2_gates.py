@@ -21,7 +21,7 @@ for cid, (x, sign, alt) in CARDS.items():
         res["status"] = "closed_redundant"
     else:
         fl = gates.first_link(p, x, sign, controls=gates.BASELINE + ("d_profit", alt))
-        n = min(fl["i"]["n"], fl["ii"]["n"])
+        n = min(fl["i"]["n_min"], fl["ii"]["n_min"])                     # any cross-section, as preregistered
         res.update(first_link=fl, status="untestable" if n < MIN_N else ("passed" if fl["pass"] else "failed"))
     out[cid] = res
     print(cid, json.dumps(res))

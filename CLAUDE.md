@@ -22,7 +22,7 @@ smart_beta/
   forward/     每月刷新、持仓单、ledger（只追加）、月报
   agents/      LLM 角色（field_mapper）
 tests/data/    全部测试（约 30 秒；需要 ../data_store 的测试会自动跳过）
-scripts/       一次性核对脚本（review_v3/），从 main/ 运行；不属于包，不被 import
+scripts/       一次性脚本（review_v3/ 的核对、campaign2_* 的关卡运行），从 main/ 运行；不属于包，包内代码不 import 它
 docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/、forward/（月报）——只放这几类
 ../data_store/ 数据（仓库外，不进 git）：
   discovery_dataset_v1/{raw,derived,manifest}   冻结的价格与身份输入（v2 读）
@@ -43,7 +43,7 @@ docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/
 4. **全样本 2016–2026。** OOS 与 T-B 已被历史 campaign 读过、reserve 已解封（D19）；不得再以"样本外"名义引用历史数据段。唯一的样本外证据是 `forward/ledger`，只追加。
 5. **数据 QC 是有限清单**（PLAN_V2 §4），过了就冻结该数据源版本；之后发现的问题写披露，不改规则。
 6. **LLM 做五件事：** 数据工程（科目映射、退出分类、文本提取——提取盲于收益、去标识化）、文献 → spec、生成投资逻辑、批评、报告。不按 IS 表现选因子。
-   生成逻辑的一方不看任何收益；卡上的替代解释和"最像哪个旧因子"由独立的批评者写（单独的子代理，只拿到主张和前提，看不到检验设计）；每个字段记是谁写的。
+   生成逻辑的一方不看任何收益；卡上的替代解释和"最像哪个旧因子"由独立的批评者写（单独的子代理，固定提示词 `smart_beta/agents/critic.md`：给主张、机制、前提、可用科目、已登记因子和通用控制项，不给统计量、判定线和任何数据）；每个字段记是谁写的。
 7. **生产 = git tag + 数据 manifest。** 每月 `forward/run_monthly.py` 的输出记录当时的 tag 与 manifest 哈希。
 8. **用户授权点只有两处：** 资金上线 / 变更，购买数据。其余直接做。
 9. **描述性结果不做显著性主张**；事实与推断分开写；历史文档里的 PASS / FAIL 原样保留。

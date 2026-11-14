@@ -14,7 +14,7 @@ first_link = "passed"
 premise = "given current profitability and this year's change in profitability, the larger the share of the margin change that came from gross margin, the higher profitability is next year (+)"
 alternative = "critic: with the net-margin change fixed a higher score is a rise in below-gross-line cost, i.e. expensed investment that lifts later profit; control = SG&A / revenue, t minus t-1"
 outcome = "net income / assets of the next fiscal year"
-result = "pre-sample FY 2012-2014, run once: 2/3 and 2/3 (t 3.3, 1.96, 3.6 and 3.6, 2.0, 3.1); about 870 firms per year"
+result = "pre-sample FY 2012-2014, run once: 2/3 and 2/3 (t 3.3, 1.96, 3.6 and 3.6, 2.0, 3.1); about 870 firms per year. Narrower than the claim: with the profit change and the SG&A-ratio change both controlled, what is left of the characteristic is mostly other below-the-line items, so the pass supports 'below-the-line items reverse', not 'gross-margin gains last'"
 
 [external]
 series = "none"
