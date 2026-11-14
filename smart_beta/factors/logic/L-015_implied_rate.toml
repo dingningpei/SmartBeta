@@ -1,5 +1,5 @@
 id = "L-015"
-status = "frozen"
+status = "closed_first_link"
 frozen = 2026-11-14
 claim = "Firms that pay a high interest rate on their debt earn less than the equity market expects"
 implementations = ["implied_rate"]
@@ -10,15 +10,16 @@ provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, pr
 [[mechanism]]
 text = "lenders price each borrower after looking at information equity investors do not see (covenant packages, private projections, banking relationships); the rate a firm pays is the lenders' forecast of its business, equity investors do not read it"
 type = "mispricing"
-first_link = "untested"
+first_link = "failed"
 premise = "given current profitability and this year's change in profitability, a higher implied borrowing rate (interest expense over average long-term debt) is followed by lower profitability next year (-)"
 alternative = "critic: the rate is set from public information, lenders charge more where the interest burden is already heavy; control = interest expense / operating income"
 outcome = "net income / assets of the next fiscal year"
+result = "pre-sample FY 2012-2014, run once: 1/3 on denominator (i), 2/3 on (ii) (t -1.6, -2.1, -1.6 and -2.0, -2.1, -2.1); sign as predicted in all six, short of the line; at least 422 firms per year"
 
 [external]
 series = "none"
 
 [redundancy]
 nearest = "none"
-r2 = "untested"
+r2 = 0.117
 notes = "R2 on its own controls 0.19 (inputs only, before the freeze); smallest cross-section 424 firms"

@@ -10,15 +10,16 @@ provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, pr
 [[mechanism]]
 text = "managers pay out when they expect cash flows to hold up and have no better use for the money, and raise equity when internal cash will not cover their plans; the payout decision carries their private forecast, investors treat it as a financing detail"
 type = "mispricing"
-first_link = "untested"
+first_link = "passed"
 premise = "given current profitability, this year's change in profitability and asset growth, a larger net payout (net income minus the change in book equity, over last year's assets) is followed by higher profitability next year (+)"
 alternative = "critic: cash-backed earnings persist better and only firms with cash earnings can pay out; control = (cfo - net income) / assets t-1"
 outcome = "net income / assets of the next fiscal year"
+result = "pre-sample FY 2012-2014, run once: 3/3 and 3/3 (t 3.2, 2.7, 3.2 and 2.7, 2.3, 2.2); at least 1,133 firms per year. Narrower than the claim: with profitability and asset growth controlled the characteristic is close to growth in liabilities relative to equity, so the pass says 'given the same growth, firms financed by new equity earn less next year'; it does not separate a payout signal from an issuance signal"
 
 [external]
 series = "none"
 
 [redundancy]
 nearest = "net_issuance"
-r2 = "untested"
+r2 = 0.45
 notes = "R2 on its own controls 0.49, just under the 0.5 line (inputs only, before the freeze); the critic also notes that with profitability and asset growth controlled the measure is growth in liabilities over assets, a financing mix"
