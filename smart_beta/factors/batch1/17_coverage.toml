@@ -1,0 +1,9 @@
+name = "coverage"
+title = "Interest coverage"
+campaign = 2
+hypothesis = 17
+direction = 1
+fn = "coverage"                  # monthly-layer function not written yet: only for cards that pass the gates (campaigns/2.md)
+definition = "operating income t / interest expense t; interest expense > 0"
+card = "L-016"
+verified = false               # no paper construction is being replicated; the definition is the author's

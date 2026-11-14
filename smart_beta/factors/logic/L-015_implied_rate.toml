@@ -1,0 +1,24 @@
+id = "L-015"
+status = "frozen"
+frozen = 2026-11-14
+claim = "Firms that pay a high interest rate on their debt earn less than the equity market expects"
+implementations = ["implied_rate"]
+expected = "unknown"
+earliest_public = "none known to the author as a stock-selection signal; credit spreads as information is an old idea - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "lenders price each borrower after looking at information equity investors do not see (covenant packages, private projections, banking relationships); the rate a firm pays is the lenders' forecast of its business, equity investors do not read it"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability and this year's change in profitability, a higher implied borrowing rate (interest expense over average long-term debt) is followed by lower profitability next year (-)"
+alternative = "critic: the rate is set from public information, lenders charge more where the interest burden is already heavy; control = interest expense / operating income"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "none"
+r2 = "untested"
+notes = "R2 on its own controls 0.19 (inputs only, before the freeze); smallest cross-section 424 firms"

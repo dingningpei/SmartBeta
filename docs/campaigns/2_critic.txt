@@ -20,3 +20,27 @@ alternative: Profitability is net income after interest. Of two firms with the s
 alternative_formula: interest_expense_t / total_assets_t - interest_expense_{t-1} / total_assets_{t-1} (equivalently (lt_debt_t - lt_debt_{t-1}) / total_assets_t)
 nearest: net_issuance
 why_it_may_be_false: Leverage is symmetric, so the mechanism predicts wider dispersion of equity outcomes, not a lower mean. Given asset growth, more debt means less equity issued, so the registered net_issuance factor points the opposite way.
+
+---------------------------------------------------------------------------------------------
+Second group, 2026-11-14, fresh sub-agent, same prompt. Verbatim.
+
+id: L-014
+verdict: logic
+alternative: Cash-backed earnings persist better than accrual earnings, and only firms with cash earnings can pay out; no manager forecast is needed.
+alternative_formula: (cfo_t - net_income_t) / total_assets_t-1
+nearest: net_issuance
+why_it_may_be_false: Net payout = net income - asset change + liability change, so with profitability and asset growth controlled the measure is just growth in (total_assets - equity) over last year's assets, i.e. the debt-versus-equity financing mix, not a payout signal. Change in book equity also moves with stock-paid acquisitions, stock compensation and items that bypass net income, none of which is a management forecast.
+
+id: L-015
+verdict: logic
+alternative: The rate is set from public information: lenders charge more to firms whose interest burden is already heavy relative to operating profit, which any equity investor can read off the statements.
+alternative_formula: interest_expense_t / operating_income_t
+nearest: none
+why_it_may_be_false: Interest expense over average long-term debt is not a clean rate: the numerator includes interest on short-term and other borrowings, and the denominator moves with paydowns and reclassifications to current, so the ratio can be high with no lender judgment behind it. Rates are also largely fixed at issue, so the figure reflects past credit conditions rather than a current forecast.
+
+id: L-016
+verdict: logic
+alternative: Given profitability, coverage is balance-sheet leverage restated - the very quantity the mechanism says investors already look at - and levered firms earn less next year simply because the debt and its cost persist.
+alternative_formula: lt_debt_t / total_assets_t
+nearest: op
+why_it_may_be_false: With net income held fixed, low coverage can instead mean net income was propped up by non-operating or one-off items ((operating_income_t - interest_expense_t - net_income_t) / total_assets_t is low), which revert without any cut to maintenance, marketing or hiring. The ratio is also unstable when interest expense is near zero or operating income is negative, so the result may rest on firms that are barely indebted rather than constrained.

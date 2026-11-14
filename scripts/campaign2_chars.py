@@ -4,7 +4,7 @@ import pandas as pd
 from smart_beta.evaluate import gates
 
 DS = "../data_store/edgar_fundamentals/derived/fields_v1_1"
-LAGS = ("revenue", "cogs", "net_income", "lt_debt", "interest_expense", "total_assets", "sga")
+LAGS = ("revenue", "cogs", "net_income", "lt_debt", "interest_expense", "total_assets", "sga", "equity")
 
 
 def build() -> pd.DataFrame:
@@ -22,6 +22,14 @@ def build() -> pd.DataFrame:
     p["debt_family"] = r.mean(axis=1)                                   # mean of the available ranks
     p["d_profit"] = (p.net_income / p.total_assets - p.net_income_l / p.total_assets_l).where(same("net_income"))
     p["d_sga_rev"] = (p.sga / p.revenue - p.sga_l / p.revenue_l).where(pos & same("revenue", "sga"))   # critic's alternative for L-011
+    # second group (L-014 .. L-016)
+    p["net_payout"] = ((p.net_income - (p.equity - p.equity_l)) / p.total_assets_l).where(same("equity"))
+    avg_debt = (p.lt_debt + p.lt_debt_l) / 2
+    p["implied_rate"] = (p.interest_expense / avg_debt).where((avg_debt > 0) & (p.interest_expense > 0) & same("lt_debt"))
+    p["coverage"] = (p.operating_income / p.interest_expense).where(p.interest_expense > 0)
+    p["alt_cash_backing"] = (p.cfo - p.net_income) / p.total_assets_l                       # critic, L-014
+    p["alt_int_burden"] = (p.interest_expense / p.operating_income).where(p.operating_income != 0)   # critic, L-015
+    p["alt_leverage"] = p.lt_debt / p.total_assets                                          # critic, L-016
     p["accruals"] = (p.net_income - p.cfo) / p.avg_assets
     p["gpa"] = (p.revenue - p.cogs) / p.total_assets
     p["op"] = ((p.operating_income - p.interest_expense.fillna(0)) / p.equity).where(p.equity > 0)

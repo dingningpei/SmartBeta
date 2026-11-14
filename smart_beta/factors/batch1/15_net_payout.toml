@@ -1,0 +1,9 @@
+name = "net_payout"
+title = "Net payout"
+campaign = 2
+hypothesis = 15
+direction = 1
+fn = "net_payout"                  # monthly-layer function not written yet: only for cards that pass the gates (campaigns/2.md)
+definition = "(net income t - (book equity t - book equity t-1)) / total assets t-1; equity under the same XBRL concept in both years"
+card = "L-014"
+verified = false               # no paper construction is being replicated; the definition is the author's

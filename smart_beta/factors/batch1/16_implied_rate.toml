@@ -1,0 +1,9 @@
+name = "implied_rate"
+title = "Implied borrowing rate"
+campaign = 2
+hypothesis = 16
+direction = -1
+fn = "implied_rate"                  # monthly-layer function not written yet: only for cards that pass the gates (campaigns/2.md)
+definition = "interest expense t / mean(long-term debt t, t-1); both positive; long-term debt under the same XBRL concept in both years"
+card = "L-015"
+verified = false               # no paper construction is being replicated; the definition is the author's

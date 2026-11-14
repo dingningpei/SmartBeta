@@ -1,0 +1,24 @@
+id = "L-016"
+status = "closed_critic"
+frozen = 2026-11-14
+claim = "Firms whose operating profit barely covers their interest earn less than the market expects"
+implementations = ["coverage"]
+expected = "unknown"
+earliest_public = "distress-risk literature (e.g. Campbell, Hilscher & Szilagyi 2008) - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "a firm close to its debt limits must conserve cash: it cuts maintenance, marketing and hiring and sells assets under pressure, which damages the business beyond the interest burden itself; investors look at leverage on the balance sheet, not at how tightly the constraint binds"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability and this year's change in profitability, lower interest coverage (operating income over interest expense) is followed by lower profitability next year"
+alternative = "critic: given profitability, coverage is balance-sheet leverage restated; control = long-term debt / assets"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "op"
+r2 = "untested"
+notes = "untestable: R2 on its own controls 0.73 once the critic's leverage is added (inputs only, before the freeze); closed without spending the first-link run; not counted as a tested card"

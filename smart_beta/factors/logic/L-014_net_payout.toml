@@ -1,0 +1,24 @@
+id = "L-014"
+status = "frozen"
+frozen = 2026-11-14
+claim = "Firms that return capital to shareholders earn more than the market expects; firms that take in new equity earn less"
+implementations = ["net_payout"]
+expected = "unknown"
+earliest_public = "Boudoukh, Michaely, Richardson & Roberts 2007 (net payout yield) - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "managers pay out when they expect cash flows to hold up and have no better use for the money, and raise equity when internal cash will not cover their plans; the payout decision carries their private forecast, investors treat it as a financing detail"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability, this year's change in profitability and asset growth, a larger net payout (net income minus the change in book equity, over last year's assets) is followed by higher profitability next year (+)"
+alternative = "critic: cash-backed earnings persist better and only firms with cash earnings can pay out; control = (cfo - net income) / assets t-1"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "net_issuance"
+r2 = "untested"
+notes = "R2 on its own controls 0.49, just under the 0.5 line (inputs only, before the freeze); the critic also notes that with profitability and asset growth controlled the measure is growth in liabilities over assets, a financing mix"
