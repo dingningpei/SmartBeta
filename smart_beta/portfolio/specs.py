@@ -9,3 +9,9 @@ from __future__ import annotations
 
 V1_1 = tuple(f"L-{i:03d}" for i in range(1, 11))
 SPECS = {"v1.1": V1_1, "v1.1+L-011": V1_1 + ("L-011",)}
+
+# The project's portfolio spec (campaigns/3.md, DECISIONS D21): benchmark-relative tilt on these cards.
+PORTFOLIO = {"name": "portfolio spec v2.1 (campaigns/3.md)", "cards": "v1.1+L-011", "k": 0.6, "fill": 0.5}
+# Per-month checks of a formed portfolio: about twice the worst month of the 2016-2026 backtest
+# (0.0088, 0.0050, 0.0366, 925 names).  Outside a band the month is not written without --accept-checks.
+MONTH_BANDS = {"active_beta_abs": 0.02, "sic2_worst_abs_active": 0.01, "size_bucket_worst_abs_active": 0.07, "names_min": 850}

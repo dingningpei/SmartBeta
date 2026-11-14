@@ -1,31 +1,22 @@
 """Forward layer, one formation month (PLAN_V2 §2, phase 3): target weights, trades, realized returns.
 
-Spec: portfolio spec v1.1 (``docs/campaigns/1.md`` §6) on the current factor definitions, through the
-backtest's own functions: ``composite.ranks`` -> ``composite.composite(fill=0.5)`` ->
-``construct.holdings_month`` with last month's holdings read from the ledger, so the 30% buffer
-carries over exactly as in the backtest.  The first entry has no prior holdings and buys everything.
-
-Ledger (append-only; an existing month is never rewritten), one dir per formation date ``<asof>``:
-
-* ``weights.csv`` / ``bench_weights.csv``: target and benchmark weights (key, ticker, cik, w, ...);
-* ``trades.csv``: drifted weight -> target weight per key, in weight units only (no share counts or
-  amounts: capital stays out of the repo, D-8), with the ``costs`` tier rate and cost;
-* ``manifest.json``: git head and tag, spec id, ``fill_missing``, sha256 of the monthly layer and of
-  its manifest (which records the eligibility / fields / identity hashes and the prices dir);
-* ``realized.csv`` at the ledger root: one row appended per holding month, written by the *next*
-  month's run: gross = previous target weights x this month's ``ret``; cost = the previous trades'
-  cost; benchmark the same way.  A held key with no return this month counts as cash (0) and is
-  counted in ``n_missing``; the keys are listed in that month's ``missing.csv`` (a key that left
-  the primary table counts too, not only delistings).
+Spec: portfolio spec v2.1 (``docs/campaigns/3.md``, ``portfolio/specs.py``) through the backtest's own
+functions: ``composite.spec_ranks`` -> ``composite.composite(fill=0.5)`` -> ``construct.neutral_z`` ->
+``construct.tilt_month``.  The target depends only on the formation month (no buffer on last month's
+holdings); last month's weights are read from the ledger for drift, trades and the realized row.
+The monthly layer must carry the lag columns of ``data.monthly.lag_columns`` (L-011 needs them).
 
 Checks before anything is written: the formation month has at least ``MIN_UNIVERSE`` universe names
 and at most ``MAX_RET_MISSING`` of them lack a return (a fetch before the close leaves holes); the
-commit is tagged and the tree clean (rule 7) unless ``--allow-dirty``.
+formed portfolio is inside ``specs.MONTH_BANDS`` (ex-ante active beta, worst two-digit SIC and size-bucket
+active weight, names held) unless ``--accept-checks``; the commit is tagged and the tree clean (rule 7)
+unless ``--allow-dirty``.
 
 Usage (from main/; the tree must be clean unless ``--allow-dirty``, which only a dry run uses)::
 
     .venv/bin/python -m smart_beta.forward.run_monthly --monthly ../data_store/forward/monthly/<asof>/monthly.parquet \\
         --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' \\
+        --entities ../data_store/forward/derived/<asof>/fields/entities.parquet \\
         --asof 2026-10-30 --ledger smart_beta/forward/ledger --prices ../data_store/forward/prices/2026-10-30
 """
 
@@ -44,9 +35,9 @@ from smart_beta.data.sources.edgar_fields import _git_head, _latest, _sha256
 from smart_beta.portfolio import composite as comp
 from smart_beta.portfolio import construct, costs
 
-SPEC = "portfolio spec v1.1 (campaigns/1.md §6)"
-CARDS = "v1.1"               # portfolio/specs.py: the ten classic factors as cards; the manifest records SPEC
-FILL = 0.5
+from smart_beta.portfolio.specs import MONTH_BANDS, PORTFOLIO
+
+SPEC, CARDS, K, FILL = PORTFOLIO["name"], PORTFOLIO["cards"], PORTFOLIO["k"], PORTFOLIO["fill"]
 MIN_UNIVERSE = 1500          # 2016 had ~1,960, 2026 ~2,550
 MAX_RET_MISSING = 0.005
 
@@ -66,15 +57,28 @@ def previous(ledger: Path, asof: pd.Timestamp) -> tuple[pd.Timestamp | None, pd.
     return d, pd.read_csv(ledger / d.strftime("%Y-%m-%d") / "weights.csv")
 
 
-def form(month: pd.DataFrame, held: set) -> tuple[pd.Series, pd.Series, pd.DataFrame]:
+def form(month: pd.DataFrame, sector_of_cik: pd.Series) -> tuple[pd.Series, pd.Series, pd.DataFrame]:
     """(target weights, composite score, benchmark) for one formation month of the monthly layer."""
     r = comp.spec_ranks(month, CARDS)
-    score = comp.composite(r, fill=FILL).droplevel(0)
+    score = comp.composite(r, fill=FILL)
     bench = construct.benchmark(month)
-    mcap = month.set_index("key")["company_mcap"]
-    keys = bench["key"]
-    w = construct.holdings_month(score.reindex(keys), mcap.reindex(keys), held)
-    return w, score, bench
+    w = construct.tilt_targets(month, score, sector_of_cik, K)[month["date"].iloc[0]]
+    return w, score.droplevel(0), bench
+
+
+def month_checks(month: pd.DataFrame, w: pd.Series, bench: pd.DataFrame, sector_of_cik: pd.Series) -> dict:
+    """The per-month items of campaigns/3.md §5 and whether each is inside ``MONTH_BANDS``."""
+    x = bench.set_index("key").join(month.set_index("key")[["cik", "rank", "beta252"]])
+    x["act"] = w.reindex(x.index).fillna(0.0) - x["w"]
+    bucket = pd.cut(x["rank"], [0, 10, 50, 200, 500, 1000], labels=["top10", "11-50", "51-200", "201-500", "501-1000"])
+    by_bucket = x.groupby(bucket, observed=True)["act"].sum()
+    v = {"active_beta_abs": float(abs((x["act"] * x["beta252"].fillna(1.0)).sum())),
+         "sic2_worst_abs_active": float(x.groupby(x["cik"].map(sector_of_cik).fillna("unknown"))["act"].sum().abs().max()),
+         "size_bucket_worst_abs_active": float(by_bucket.abs().max()), "names": int((w > 0).sum()),
+         "size_bucket_active": {k: float(a) for k, a in by_bucket.items()}}
+    v["ok"] = bool(v["active_beta_abs"] <= MONTH_BANDS["active_beta_abs"] and v["sic2_worst_abs_active"] <= MONTH_BANDS["sic2_worst_abs_active"]
+                   and v["size_bucket_worst_abs_active"] <= MONTH_BANDS["size_bucket_worst_abs_active"] and v["names"] >= MONTH_BANDS["names_min"])
+    return v
 
 
 def month_return(w: pd.Series, ret: pd.Series) -> tuple[float, pd.Series, int]:
@@ -85,7 +89,8 @@ def month_return(w: pd.Series, ret: pd.Series) -> tuple[float, pd.Series, int]:
     return float((w * r).sum() / w.sum()), r, n_missing
 
 
-def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, str], manifest_extra: dict) -> dict:
+def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, str], manifest_extra: dict,
+        sector_of_cik: pd.Series, accept_checks: bool = False) -> dict:
     out = ledger / asof.strftime("%Y-%m-%d")
     if out.exists():
         raise SystemExit(f"{out} exists: the ledger is append-only")
@@ -96,8 +101,11 @@ def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, st
     if len(u) < MIN_UNIVERSE or u["ret"].isna().mean() > MAX_RET_MISSING:
         raise SystemExit(f"{asof.date()}: {len(u)} universe names, {u['ret'].isna().mean():.2%} without a return; refetch after the close")
     prev_d, prev_w = previous(ledger, asof)
-    held = set(prev_w["key"]) if prev_w is not None else set()
-    w, score, bench = form(month, held)
+    w, score, bench = form(month, sector_of_cik)
+    checks = month_checks(month, w, bench, sector_of_cik)
+    if not checks["ok"] and not accept_checks:
+        raise SystemExit(f"{asof.date()}: formed portfolio outside the monthly bands {MONTH_BANDS}: {checks}")
+    w = w[w > 0]
     idx = month.set_index("key")
     ret = idx["ret"]
 
@@ -143,7 +151,7 @@ def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, st
     trades.to_csv(out / "trades.csv", index=False)
     if missing:
         pd.DataFrame(missing).to_csv(out / "missing.csv", index=False)
-    man = {"asof": asof.strftime("%Y-%m-%d"), "spec": SPEC, "fill_missing": FILL,
+    man = {"asof": asof.strftime("%Y-%m-%d"), "spec": SPEC, "cards": CARDS, "k": K, "fill_missing": FILL, "checks": checks,
            "built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "git_head": _git_head(),
            "git_tag": _git("describe", "--tags", "--exact-match") or None, "previous": prev_d.strftime("%Y-%m-%d") if prev_d else None,
            "names": len(w), "bench_names": len(bench), "turnover_one_way": float(trade.abs().sum() / 2),
@@ -163,7 +171,9 @@ def main(argv: list[str] | None = None) -> int:
     for a in ("monthly", "assignment", "asof", "ledger"):
         ap.add_argument(f"--{a}", required=True)
     ap.add_argument("--prices", required=True, help="the month's Tiingo fetch dir (its manifest.jsonl is hashed)")
+    ap.add_argument("--entities", required=True, help="entities.parquet of the month's fields build (cik -> sic)")
     ap.add_argument("--allow-dirty", action="store_true", help="dry runs only")
+    ap.add_argument("--accept-checks", action="store_true", help="write the month although a monthly band is exceeded")
     a = ap.parse_args(argv)
     if not a.allow_dirty:
         if _git("status", "--porcelain", "--untracked-files=no"):
@@ -179,7 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     recs = [json.loads(x) for x in pm.open()]
     extra |= {"prices": a.prices, "prices_manifest_sha256": _sha256(pm),
               "prices_not_200": sorted({r["ticker"] for r in recs if r["http_status"] != 200})}
-    res = run(m, pd.Timestamp(a.asof), Path(a.ledger), dict(zip(asg["security_key"], asg["ticker"])), extra)
+    sector = construct.sic2(pd.read_parquet(a.entities).set_index("cik")["sic"])
+    extra |= {"entities": a.entities, "entities_sha256": _sha256(a.entities)}
+    res = run(m, pd.Timestamp(a.asof), Path(a.ledger), dict(zip(asg["security_key"], asg["ticker"])), extra, sector, a.accept_checks)
     print(json.dumps(res, indent=1, default=str))
     return 0
 
