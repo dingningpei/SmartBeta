@@ -22,7 +22,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from smart_beta import factors
 from smart_beta.evaluate.stats import mean_nw_t
 from smart_beta.data.sources.edgar_fields import _git_head, _sha256
 from smart_beta.evaluate.classic import FIRST_FORMATION, LAST_FORMATION, LAGS, drawdown
@@ -101,16 +100,17 @@ def main(argv: list[str] | None = None) -> int:
     for a in ("monthly", "entities", "out"):
         ap.add_argument(f"--{a}", required=True)
     ap.add_argument("--fill-missing", type=float, help="spec v1.1: value for missing ranks (0.5); default v1 (none)")
+    ap.add_argument("--spec", default="v1.1", help="card list in portfolio/specs.py (default v1.1 = the ten classic factors)")
     a = ap.parse_args(argv)
     m = pd.read_parquet(a.monthly)
-    r = comp.ranks(sample(m), factors.load("classic"))
+    r = comp.spec_ranks(sample(m), a.spec)
     s, w = run(m, comp.composite(r, fill=a.fill_missing))
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     s.to_parquet(out / "series.parquet")
     w.to_parquet(out / "weights.parquet", index=False)
     res = {"built_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "git_head": _git_head(),
-           "monthly_sha256": _sha256(a.monthly), "fill_missing": a.fill_missing, "metrics": metrics(s),
+           "monthly_sha256": _sha256(a.monthly), "fill_missing": a.fill_missing, "spec": a.spec, "metrics": metrics(s),
            "active_weight_by_sic_division": active_by_sector(m, w, pd.read_parquet(a.entities)),
            "halves": {h: metrics(x) for h, x in (("first", s.iloc[:len(s) // 2]), ("second", s.iloc[len(s) // 2:]))}}
     (out / "result.json").write_text(json.dumps(res, indent=1))

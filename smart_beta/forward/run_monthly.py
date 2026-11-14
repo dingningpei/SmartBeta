@@ -40,12 +40,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from smart_beta import factors
 from smart_beta.data.sources.edgar_fields import _git_head, _latest, _sha256
 from smart_beta.portfolio import composite as comp
 from smart_beta.portfolio import construct, costs
 
 SPEC = "portfolio spec v1.1 (campaigns/1.md §6)"
+CARDS = "v1.1"               # portfolio/specs.py: the ten classic factors as cards; the manifest records SPEC
 FILL = 0.5
 MIN_UNIVERSE = 1500          # 2016 had ~1,960, 2026 ~2,550
 MAX_RET_MISSING = 0.005
@@ -68,7 +68,7 @@ def previous(ledger: Path, asof: pd.Timestamp) -> tuple[pd.Timestamp | None, pd.
 
 def form(month: pd.DataFrame, held: set) -> tuple[pd.Series, pd.Series, pd.DataFrame]:
     """(target weights, composite score, benchmark) for one formation month of the monthly layer."""
-    r = comp.ranks(month, factors.load("classic"))
+    r = comp.spec_ranks(month, CARDS)
     score = comp.composite(r, fill=FILL).droplevel(0)
     bench = construct.benchmark(month)
     mcap = month.set_index("key")["company_mcap"]

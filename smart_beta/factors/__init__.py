@@ -25,6 +25,11 @@ def load(family: str = "classic") -> list[dict]:
     return sorted(specs, key=lambda s: s["hypothesis"])
 
 
+def by_name() -> dict[str, dict]:
+    """Every registered factor spec across the families, keyed by name."""
+    return {s["name"]: s for f in FAMILIES if (REGISTRY / f).is_dir() for s in load(f)}
+
+
 def _check(card: dict, factor_names: set[str]) -> None:
     name = card["file"]
 
