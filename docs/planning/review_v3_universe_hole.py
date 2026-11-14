@@ -30,6 +30,8 @@ if __name__ == "__main__":
     m["ticker"] = m["key"].map(dict(zip(asg["security_key"], asg["ticker"])))
     e = pd.read_parquet(f"{DS}/edgar_fundamentals/derived/eligibility_v1_1/eligibility.parquet")
     e["ticker"] = e["key"].map(dict(zip(asg["security_key"], asg["ticker"])))
+    idm = pd.read_parquet(f"{DS}/edgar_fundamentals/derived/identity_v2/identity_map.parquet")
+    idm["ticker"] = idm["security_key"].map(dict(zip(asg["security_key"], asg["ticker"])))
     for d in DATES:
         top = t[d].dropna().sort_values(ascending=False).head(300)
         dd = m[m.date <= d].date.max()
@@ -41,5 +43,9 @@ if __name__ == "__main__":
         nonrow = [x for x in miss if x not in alle]
         print(d, "top-300 by dollar volume: missing from benchmark", len(miss), "| other share class of an included company", len(other_class),
               "| no eligibility row at all", len(nonrow))
+        st = idm.set_index("ticker")["status"]
+        by = pd.Series([st.get(x, "NOT_IN_IDENTITY") if not isinstance(st.get(x, "NOT_IN_IDENTITY"), pd.Series) else st.get(x).iloc[-1] for x in nonrow]).value_counts().to_dict()
+        print("   no row, by identity_v2 status:", by)
+        print("   MAPPED but no market cap at this date:", " ".join(x for x in nonrow if (st.get(x) if not isinstance(st.get(x), pd.Series) else st.get(x).iloc[-1]) == "MAPPED"))
         print("   no row:", " ".join(nonrow[:60]))
         print("   row but not common/primary:", " ".join(x for x in miss if x in alle and x not in common_any))
