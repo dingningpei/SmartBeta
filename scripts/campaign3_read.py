@@ -7,7 +7,12 @@ from smart_beta.data.qc import read_french
 from smart_beta.data.sources.edgar_fields import _git_head, _sha256
 from smart_beta.portfolio import backtest as bt, composite as comp, construct
 
-DS, K = "../data_store", 0.6
+DS = "../data_store"
+_g = {float(k): v for k, v in json.load(open(f"{DS}/campaign3/grid.json")).items()}
+_ok = [k for k, r in _g.items() if k > 0 and r["turnover_one_way_ann"] <= 1.0 and r["cost_drag_ann"] - _g[0.0]["cost_drag_ann"] <= r["tracking_error_ann"] / 15
+       and 0.97 <= r["beta_realized"] <= 1.03 and r["top10_mean_abs_active"] <= 0.01 and r["sic2_worst_mean_abs_active"] <= 0.005]
+K = min(_ok, key=lambda k: abs(_g[k]["tracking_error_ann"] - 0.015))        # campaigns/3.md §3: constraints first, then the TE target
+assert K == 0.6, K
 mp = f"{DS}/monthly/m_v1_1/monthly.parquet"
 m = pd.read_parquet(mp)
 ents = pd.read_parquet(f"{DS}/edgar_fundamentals/derived/fields_v1_1/entities.parquet")

@@ -1,6 +1,6 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
-**2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）已由 DECISIONS D20 定稿，下面第 2、3、6 条是新写法。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（组合规格 v2、数据关卡、工作线、删除）仍是提案。**
+**2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）由 DECISIONS D20 定稿，组合构造由 D21 定为规格 v2.1（`docs/campaigns/3.md`）；下面第 2、3、6 条是新写法。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（数据关卡、工作线、删除）仍是提案。**
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
 每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
 （tag `v1-legacy-final`）；v1 核心（panel / expr / backtest / search / atlas）及其测试和全部 v1 文档到 tag `v1-core-final` 为止（用户 2026-10-29 移出 master）。
