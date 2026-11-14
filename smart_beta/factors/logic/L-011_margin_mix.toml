@@ -1,5 +1,5 @@
 id = "L-011"
-status = "frozen"
+status = "proceeded"            # in the research composite (portfolio/specs.py v1.2); returns read once, campaigns/2.md section 8
 frozen = 2026-11-14
 claim = "An improvement in net margin that comes from gross margin lasts longer than one that comes from below the gross line; the market treats both as equally durable"
 implementations = ["margin_mix"]

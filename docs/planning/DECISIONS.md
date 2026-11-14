@@ -45,7 +45,9 @@
 **落地。** `evaluate/gates.py`（冗余、年度面板、第一环；真实数据测试重放 FIRST_LINK_TEST §4 的命中数）、`factors/__init__.py`（`load_logic`、`supported`）、`factors/logic/`（模板与十张卡）、
 `tests/data/test_gates.py`、`test_logic.py`；`docs/planning/` 下的一次性脚本移到 `scripts/review_v3/`。测试 54 个通过、0 跳过（本条提交时）。
 
-**未做。** 组合代码按卡读取（`composite.py`、`backtest.py`、`run_monthly.py` 仍直接读十个因子的注册表；十张卡各一个实现，所以输出不变，但第一张新卡进复合分之前必须先接线）；第一批新逻辑卡；批评者子代理的固定提示词；组合规格 v2；REVIEW_V3 里其余的提案。
+**2026-11-14 补：** 组合代码已按卡读取（`portfolio/specs.py`、`composite.card_ranks`；v1.1 经卡读取与原存档逐值相同），见 campaigns/2.md §7–§8。
+
+**未做（本条写定时）。** 组合代码按卡读取（`composite.py`、`backtest.py`、`run_monthly.py` 仍直接读十个因子的注册表；十张卡各一个实现，所以输出不变，但第一张新卡进复合分之前必须先接线）；第一批新逻辑卡；批评者子代理的固定提示词；组合规格 v2；REVIEW_V3 里其余的提案。
 
 ---
 
