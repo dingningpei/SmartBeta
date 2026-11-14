@@ -10,15 +10,16 @@ provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, pr
 [[mechanism]]
 text = "investors extrapolate a change in net margin without regard to its source; gross-margin changes reflect pricing and unit cost and tend to last, changes below the gross line reflect discretionary spending and one-off items and tend to reverse"
 type = "mispricing"
-first_link = "untested"
+first_link = "passed"
 premise = "given current profitability and this year's change in profitability, the larger the share of the margin change that came from gross margin, the higher profitability is next year (+)"
 alternative = "critic: with the net-margin change fixed a higher score is a rise in below-gross-line cost, i.e. expensed investment that lifts later profit; control = SG&A / revenue, t minus t-1"
 outcome = "net income / assets of the next fiscal year"
+result = "pre-sample FY 2012-2014, run once: 2/3 and 2/3 (t 3.3, 1.96, 3.6 and 3.6, 2.0, 3.1); about 870 firms per year"
 
 [external]
 series = "none"
 
 [redundancy]
 nearest = "gpa"
-r2 = "untested"
+r2 = 0.148
 notes = ""

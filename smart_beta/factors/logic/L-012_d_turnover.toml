@@ -1,5 +1,5 @@
 id = "L-012"
-status = "frozen"
+status = "closed_first_link"
 frozen = 2026-11-14
 claim = "Firms whose asset turnover improved earn more than the market expects"
 implementations = ["d_turnover"]
@@ -10,15 +10,16 @@ provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, pr
 [[mechanism]]
 text = "an improvement in asset turnover reflects better use of the asset base, which competitors are slow to copy and which is slow to show up in margins; investors anchored on margins and earnings under-weight it"
 type = "mispricing"
-first_link = "untested"
+first_link = "failed"
 premise = "given current profitability and this year's change in profitability, a rise in revenue / assets from t-1 to t is followed by higher profitability next year (+)"
 alternative = "critic: with revenue / assets and asset growth controlled the change in turnover is pinned down by revenue growth, i.e. operating leverage with a lag; control = revenue growth"
 outcome = "net income / assets of the next fiscal year"
+result = "pre-sample FY 2012-2014, run once: 0/3 and 0/3 (t 1.6, 1.8, 0.6 and 0.9, 1.2, -0.4); about 1,240 firms per year"
 
 [external]
 series = "none"
 
 [redundancy]
 nearest = "asset_growth"
-r2 = "untested"
+r2 = 0.267
 notes = ""
