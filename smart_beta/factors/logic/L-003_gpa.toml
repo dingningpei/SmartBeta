@@ -1,0 +1,23 @@
+id = "L-003"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Firms with high gross profit to assets earn more"
+implementations = ["gpa"]
+expected = "unknown (the TOML prior Sharpe is a pre-publication number)"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "gross profit is the cleanest profitability measure and is under-priced"
+type = "mispricing"
+first_link = "passed"
+premise = "given current profitability, higher gross profit / assets is followed by higher profitability next year"
+alternative = "asset turnover (in the generic baseline); stricter than the paper's premise, set by the LLM"
+outcome = "net income / assets of the next fiscal year"
+result = "v2 pre-sample: 2/3 and 2/3 (median t 2.6, 2.4); pooled t 3.8 / 3.7, inside the band shared with controls"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "bm"
+r2 = 0.24                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)

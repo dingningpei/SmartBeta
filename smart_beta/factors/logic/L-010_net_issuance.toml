@@ -1,0 +1,20 @@
+id = "L-010"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Firms that issue shares earn less"
+implementations = ["net_issuance"]
+expected = "unknown"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "managers issue when over-valued and buy back when under-valued"
+type = "mispricing"
+first_link = "none"
+reason = "no pre-sample test (the definition needs prices); the in-sample runs disagree (v1 9/10; v2 with asset growth controlled 2/10 and 1/10, a control that is partly a mediator) and are not counted"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "op"
+r2 = 0.34                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)

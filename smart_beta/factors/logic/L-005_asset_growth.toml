@@ -1,0 +1,33 @@
+id = "L-005"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Firms that grow assets fast earn less"
+implementations = ["asset_growth"]
+expected = "about 0 (CMA after publication); long-only tilt unknown"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "aggressive investment comes with low expected returns (q-theory)"
+type = "risk"
+first_link = "none"
+reason = "needs discount rates, not observable"
+
+[[mechanism]]
+text = "over-extrapolation"
+type = "mispricing"
+first_link = "failed"
+premise = "high asset growth is followed by lower profitability next year"
+alternative = "any growth is followed by lower profitability (sales growth); set by the LLM, not by a critic"
+outcome = "net income / assets of the next fiscal year"
+result = "v1 and v2 pre-sample: 1/3 on denominator (i), 2/3 on (ii); on the line (v2 pooled t -3.1 / -3.7)"
+
+[external]
+series = "French CMA"
+construction = "FF 2x3; data card replication r 0.81, campaign quintile long-short r 0.64"
+period = "1963-07 .. 2026-08"
+post_publication = "Sharpe 0.56 before 2009-01, 0.03 from 2009-01 (18 years; publication year CGS 2008)"
+
+[redundancy]
+nearest = "net_issuance"
+r2 = 0.23                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)
+notes = "supported on the q-theory mechanism only"

@@ -1,0 +1,21 @@
+id = "L-002"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Stocks with high earnings relative to price earn more"
+implementations = ["ep"]
+expected = "unknown"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "earnings cheap relative to price"
+type = "mispricing"
+first_link = "none"
+reason = "needs market expectations (analyst forecasts), not in the data"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "op"
+r2 = 0.56                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)
+notes = "French publishes E/P-sorted portfolios; not downloaded or compared"

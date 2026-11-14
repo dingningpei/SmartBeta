@@ -1,0 +1,30 @@
+# Logic card (DECISIONS D20).  Copy to L-nnn_<slug>.toml, fill every field, commit before any data is touched.
+# From that commit the card counts as one trial.  The loader ignores this file (it reads L-*.toml).
+id = "L-000"
+status = "frozen"               # frozen | closed_redundant | closed_first_link | proceeded   (grandfathered: the ten classic factors only)
+frozen = 2026-01-01
+claim = ""                      # one sentence
+implementations = []            # factor names; fixed here, evaluated as their average
+expected = ""                   # magnitude and where it comes from; "unknown" when there is no source
+provenance = ""                 # who wrote which field (author: claim, mechanism, premise; critic: alternative, nearest), and when
+
+[[mechanism]]                   # one block per mechanism in the claim; do not split a claim into several cards
+text = ""
+type = ""                       # risk | mispricing | information
+first_link = ""                 # none | untested | failed | passed
+reason = ""                     # for none: which data the premise would need
+premise = ""                    # author: a fact the mechanism needs, observable without returns
+alternative = ""                # critic, without seeing the author's test design: the most direct other explanation
+outcome = ""                    # the non-return outcome variable
+result = ""                     # filled once, after the test
+
+[external]
+series = "none"                 # a public series of the same construction, or "none"
+construction = ""
+period = ""
+post_publication = ""           # how it did after publication; a record, not a pass / fail
+
+[redundancy]
+nearest = ""                    # critic: the registered factor this is most likely a renaming of
+r2 = "untested"                 # evaluate.gates.redundancy_r2; >= 0.5 is not a new logic
+notes = ""

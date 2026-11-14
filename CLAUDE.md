@@ -1,6 +1,6 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
-**2026-11-12：全项目审查与 v3 设计提案在 `docs/planning/REVIEW_V3_2026-11-12.md`，待用户定；定之前本文件的规则照旧。**
+**2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）已由 DECISIONS D20 定稿，下面第 2、3、6 条是新写法。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（组合规格 v2、数据关卡、工作线、删除）仍是提案。**
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
 每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
 （tag `v1-legacy-final`）；v1 核心（panel / expr / backtest / search / atlas）及其测试和全部 v1 文档到 tag `v1-core-final` 为止（用户 2026-10-29 移出 master）。
@@ -16,12 +16,13 @@
 ```
 smart_beta/
   data/        数据源（Tiingo、EDGAR）、身份表、eligibility、月度层、QC
-  factors/     因子注册表（classic/*.toml）与计算
-  evaluate/    因子卡片、逐个去掉、统计（NW t）
+  factors/     因子注册表（classic/*.toml）与计算；logic/L-*.toml 是上一层的逻辑卡（一条逻辑挂若干实现）
+  evaluate/    因子卡片、逐个去掉、统计（NW t）；gates.py = 读收益之前的关卡（冗余、第一环）
   portfolio/   基准、复合分、持仓、成本、回测
   forward/     每月刷新、持仓单、ledger（只追加）、月报
   agents/      LLM 角色（field_mapper）
 tests/data/    全部测试（约 30 秒；需要 ../data_store 的测试会自动跳过）
+scripts/       一次性核对脚本（review_v3/），从 main/ 运行；不属于包，不被 import
 docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/、forward/（月报）——只放这几类
 ../data_store/ 数据（仓库外，不进 git）：
   discovery_dataset_v1/{raw,derived,manifest}   冻结的价格与身份输入（v2 读）
@@ -32,11 +33,16 @@ docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/
 ## 3. 规则
 
 1. **一个 agent 直接实现，小改动，每周一个里程碑提交到 master。** 不写冻结 spec，不开 worker。
-2. **候选数事先写定。** 每个 campaign ≤ 10 个带机制的假设，写在 `docs/campaigns/<n>.md` 第一节后才算收益；单假设 t ≥ 2，超过 10 个升到 3。
-3. **因子的验收是对组合的边际贡献**（`evaluate/marginal.py`），不是单独的 PASS/FAIL。卡片必须含最长回撤持续、与现有因子相关、换手与成本。
+2. **单位是逻辑卡，事先写定。** 一条投资逻辑一张卡（`factors/logic/`，模板 `TEMPLATE.toml`），卡下列出事先写定的实现；卡在碰任何数据之前提交，提交即编号、计入试验数。
+   每个 campaign 进入收益阶段的卡 ≤ 10 张。收益只读一次，读的是卡下各实现的平均；读数是描述，不做"存在 / 不存在"的判定。
+3. **进不进复合分在读收益之前定，收益不参与取舍。** 条件是 `factors.supported(card)`：某个机制的第一环通过；或者不是信息优势类、写不出第一环、且卡上有外部序列记录。
+   第一环没达到线的机制不算数；信息优势类必须通过第一环。复合分的单位是卡。预期写在卡上（外部序列发表后的表现，或"未知"），不用回测 IR 折算。
+   收益读数方向严重相反（NW t ≤ −2）只触发一次正确性复查（符号、实现），不触发取舍。因子卡片仍须含最长回撤持续、与现有因子相关、换手与成本。
+   现有十个因子按 D20 第 8 条原样留在复合分里（卡上标 `grandfathered`），不用本条回头挑。
 4. **全样本 2016–2026。** OOS 与 T-B 已被历史 campaign 读过、reserve 已解封（D19）；不得再以"样本外"名义引用历史数据段。唯一的样本外证据是 `forward/ledger`，只追加。
 5. **数据 QC 是有限清单**（PLAN_V2 §4），过了就冻结该数据源版本；之后发现的问题写披露，不改规则。
-6. **LLM 只做四件事：** 数据工程（科目映射、退出分类、文本提取——提取盲于收益、去标识化）、文献 → spec、批评、报告。不按 IS 表现选因子。
+6. **LLM 做五件事：** 数据工程（科目映射、退出分类、文本提取——提取盲于收益、去标识化）、文献 → spec、生成投资逻辑、批评、报告。不按 IS 表现选因子。
+   生成逻辑的一方不看任何收益；卡上的替代解释和"最像哪个旧因子"由独立的批评者写（单独的子代理，只拿到主张和前提，看不到检验设计）；每个字段记是谁写的。
 7. **生产 = git tag + 数据 manifest。** 每月 `forward/run_monthly.py` 的输出记录当时的 tag 与 manifest 哈希。
 8. **用户授权点只有两处：** 资金上线 / 变更，购买数据。其余直接做。
 9. **描述性结果不做显著性主张**；事实与推断分开写；历史文档里的 PASS / FAIL 原样保留。

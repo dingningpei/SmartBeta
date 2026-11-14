@@ -5,7 +5,7 @@ One change from v1: control variables.  Per cross-section OLS (HC1):
   T2: profit_{t+1} ~ profit_t + rank(rev/TA) + rank(log TA) + rank(sales growth) + rank(X)
 A variable passes when, under both denominators, at least 2 of 3 cross-sections have the predicted sign
 (controls: one common sign) with |t| >= 2.  Secondary: pooled, year dummies, firm-clustered t.
-Run from main/:  .venv/bin/python docs/planning/first_link_test_v2.py [--shuffle]
+Run from main/:  .venv/bin/python scripts/review_v3/first_link_test_v2.py [--shuffle]
 """
 import sys
 import numpy as np, pandas as pd

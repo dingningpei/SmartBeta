@@ -1,0 +1,21 @@
+id = "L-008"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Low-beta stocks earn more than their beta implies"
+implementations = ["low_beta"]
+expected = "unknown for a long-only tilt (TOML prior 0.78 is pre-publication, beta-neutral long-short)"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "leverage-constrained investors bid up high-beta stocks (BAB)"
+type = "mispricing"
+first_link = "none"
+reason = "needs holdings or leverage-constraint data"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "low_vol"
+r2 = 0.51                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)
+notes = "the AQR BAB series is not in data_store"

@@ -1,7 +1,7 @@
 """Independent audit of the campaign-1 result behind REVIEW_V3_2026-11-12.md (descriptive; nothing here
 selects a spec, and the per-factor table at the end must not be used to choose factors).
 
-Run from main/:  .venv/bin/python docs/planning/review_v3_audit.py
+Run from main/:  .venv/bin/python scripts/review_v3/review_v3_audit.py
 Reads ../data_store/{monthly/m_v1, campaign1/portfolio_spec_v1_1, edgar_fundamentals/derived/fields_v1_1, reference_french_*}.
 """
 import json, sys

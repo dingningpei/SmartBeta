@@ -1,0 +1,29 @@
+id = "L-006"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Past twelve-month winners keep winning"
+implementations = ["mom_12_1"]
+expected = "long-short Sharpe about 0.25 (French Mom after publication); long-only tilt lower, unknown"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "under-reaction to information"
+type = "mispricing"
+first_link = "none"
+reason = "the premise (prices lead earnings) also holds under efficient pricing (class B in v1)"
+
+[[mechanism]]
+text = "disposition effect"
+type = "mispricing"
+first_link = "none"
+reason = "needs investor-level trading data"
+
+[external]
+series = "French Mom"
+construction = "2x3 on prior 2-12 return; campaign quintile long-short r 0.93"
+period = "1963-07 .. 2026-08"
+post_publication = "Sharpe 0.86 before 1994-01, 0.26 from 1994-01 (publication year JT 1993)"
+
+[redundancy]
+nearest = "bm"
+r2 = 0.23                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)

@@ -2,7 +2,7 @@
 
 Per cross-section: profit_{t+1} = a + b profit_t + c rank(X_t), HC1; report the sign and t of c.
 Denominators: (i) contemporaneous average total assets, (ii) both years' net income over TA_t.
-Run from main/:  .venv/bin/python docs/planning/first_link_test.py
+Run from main/:  .venv/bin/python scripts/review_v3/first_link_test.py
 """
 import sys
 import numpy as np, pandas as pd

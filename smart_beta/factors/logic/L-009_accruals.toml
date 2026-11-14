@@ -1,0 +1,23 @@
+id = "L-009"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Firms with high accruals earn less"
+implementations = ["accruals"]
+expected = "unknown (the TOML prior Sharpe is a pre-publication number)"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "investors over-weight the accrual part of earnings"
+type = "mispricing"
+first_link = "passed"
+premise = "given current profitability, higher accruals are followed by lower profitability next year (Sloan 1996 H1)"
+alternative = "growth (asset growth in the generic baseline)"
+outcome = "net income / assets of the next fiscal year"
+result = "v2 pre-sample: 3/3 and 3/3 (median t -2.7, -2.9); pooled t -5.6 / -6.2"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "ep"
+r2 = 0.26                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)

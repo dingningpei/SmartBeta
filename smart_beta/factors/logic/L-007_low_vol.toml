@@ -1,0 +1,26 @@
+id = "L-007"
+status = "grandfathered"        # kept in the composite by D20 item 8, not by the evidence rule
+frozen = 2026-11-14
+claim = "Low-volatility stocks earn more than their risk implies"
+implementations = ["low_vol"]
+expected = "unknown"
+provenance = "written 2026-11-14 by the LLM alone, after all campaign-1 results and both first-link runs; the author / critic separation of D20 is not met; mechanism text copied from factors/classic (2026-10-28); types are the LLM's reading"
+
+[[mechanism]]
+text = "leverage constraints over-price high-volatility stocks"
+type = "mispricing"
+first_link = "none"
+reason = "needs holdings or leverage-constraint data"
+
+[[mechanism]]
+text = "lottery preference over-prices high-volatility stocks"
+type = "mispricing"
+first_link = "none"
+reason = "needs investor-level data; a skewness test would use returns"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "low_beta"
+r2 = 0.59                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)
