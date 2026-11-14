@@ -28,6 +28,10 @@ def test_evidence_rule():
     assert factors.supported(mk("mispricing", "failed", ext)) == []                 # a failed premise is not rescued by a series
     assert factors.supported(mk("information", "none", ext)) == []                  # information claims need the first link
     assert factors.supported(mk("mispricing", "untested", ext)) == []
+    two = {"mechanism": [{"text": "a", "type": "risk", "first_link": "none"}, {"text": "b", "type": "mispricing", "first_link": "failed"}],
+           "external": ext}
+    assert factors.supported(two) == ["a"]                                          # L-005: only the untestable mechanism carries it
+    assert factors.supported(two | {"external": {"series": "none"}}) == []
 
 
 def test_supported_cards_among_the_ten():

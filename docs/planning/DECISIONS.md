@@ -17,9 +17,11 @@
    外部序列是必填记录（口径、区间、发表后那一段的表现，没有就写 none），本身不设过或不过；卡上的预期取自它发表后的表现，不取发表前的夏普。
 3. **收益不参与取舍。** 进不进复合分在读收益之前按第 2 条定；收益只读一次，作描述和实现指标。方向严重相反（NW t ≤ −2）只触发一次正确性复查。
    替代：规则 2 的"t ≥ 2 记为存在"、规则 3 的边际贡献验收、campaigns/1.md §3 的"前向预期 = 回测净 IR 的一半"。CLAUDE.md §1 的目标不变。
+   **组合层面的前向预期暂为"未定义"**：十张卡里六张的预期是 unknown，其余是多空夏普，没有汇总到组合的办法；PLAN_V2 §6 KPI 第一行与 campaigns/1.md §7 里引用对折值的部分相应作废。
+   `evaluate/marginal.py` 随之删除（git 内可恢复）。低 β 在 campaign 1 的 VW 多空 t 是 −2.21，按本条会触发复查；这一次已在 campaigns/1.md §2 做过（CAPM alpha −0.32%/月、t −0.72，差额是市场暴露），不重做。
 4. **角色。** 生成逻辑的一方不看收益；替代解释和"最像哪个旧因子"由独立的子代理写，只给主张和前提；卡上记每个字段是谁写的。规则 6 相应加一项。
 5. **冗余。** 新特征的秩对全部已登记特征的秩回归，R² ≥ 0.5 不算新逻辑（`evaluate/gates.redundancy_r2`）。
-6. **计数。** 卡提交即编号、计入试验数；状态记在卡上（frozen / closed_redundant / closed_first_link / proceeded）。每个 campaign 进入收益阶段的卡 ≤ 10 张。复合分的单位是卡，卡内先对实现取平均。
+6. **计数。** 卡提交即编号、计入试验数；状态记在卡上（frozen / closed_redundant / closed_first_link / closed_no_evidence / proceeded）。每个 campaign 进入收益阶段的卡 ≤ 10 张。复合分的单位是卡，卡内先对实现取平均。
 7. **第一环关卡是试用状态**（`evaluate/gates.first_link`：通用基线 + 卡上的替代解释，两种分母，3 个截面里至少 2 个）。"2012–2015 这份数据上的最后一版"指的是不再拿十个因子去调这道筛子；
    新卡可以在这份样本前数据上各跑一次，检验内容在卡提交时已写定。
 8. **现有十个因子补写成卡 L-001 … L-010，复合分不变**（状态 `grandfathered`）。不用新规则回头挑它们。
@@ -38,10 +40,10 @@
 - 这套方法管的是"逻辑的事实前提对不对"和"有没有按收益挑"。市场有没有给一条逻辑定价，流程本身判不了，127 个月的收益和前向记录也判不了。
 - 我（LLM）生成逻辑时带着对样本期的后见之明，这一条没有解法；卡上记最早的公开出处。
 
-**落地。** `evaluate/gates.py`（冗余、年度面板、第一环；实盘数据测试重放 FIRST_LINK_TEST §4 的命中数）、`factors/__init__.py`（`load_logic`、`supported`）、`factors/logic/`（模板与十张卡）、
-`tests/data/test_gates.py`、`test_logic.py`；`docs/planning/` 下的一次性脚本移到 `scripts/review_v3/`。测试 54 个通过、0 跳过。
+**落地。** `evaluate/gates.py`（冗余、年度面板、第一环；真实数据测试重放 FIRST_LINK_TEST §4 的命中数）、`factors/__init__.py`（`load_logic`、`supported`）、`factors/logic/`（模板与十张卡）、
+`tests/data/test_gates.py`、`test_logic.py`；`docs/planning/` 下的一次性脚本移到 `scripts/review_v3/`。测试 54 个通过、0 跳过（本条提交时）。
 
-**未做。** 第一批新逻辑卡；批评者子代理的固定提示词；组合规格 v2；REVIEW_V3 里其余的提案。
+**未做。** 组合代码按卡读取（`composite.py`、`backtest.py`、`run_monthly.py` 仍直接读十个因子的注册表；十张卡各一个实现，所以输出不变，但第一张新卡进复合分之前必须先接线）；第一批新逻辑卡；批评者子代理的固定提示词；组合规格 v2；REVIEW_V3 里其余的提案。
 
 ---
 

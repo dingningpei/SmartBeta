@@ -12,7 +12,7 @@ from pathlib import Path
 
 REGISTRY = Path(__file__).parent
 
-LOGIC_STATUS = ("frozen", "closed_redundant", "closed_first_link", "proceeded", "grandfathered")
+LOGIC_STATUS = ("frozen", "closed_redundant", "closed_first_link", "closed_no_evidence", "proceeded", "grandfathered")
 LOGIC_TYPES = ("risk", "mispricing", "information")
 LINK_STATES = ("none", "untested", "failed", "passed")
 _TOP = ("id", "status", "frozen", "claim", "implementations", "expected", "provenance", "mechanism", "external", "redundancy")

@@ -17,7 +17,7 @@
 smart_beta/
   data/        数据源（Tiingo、EDGAR）、身份表、eligibility、月度层、QC
   factors/     因子注册表（classic/*.toml）与计算；logic/L-*.toml 是上一层的逻辑卡（一条逻辑挂若干实现）
-  evaluate/    因子卡片、逐个去掉、统计（NW t）；gates.py = 读收益之前的关卡（冗余、第一环）
+  evaluate/    因子卡片、统计（NW t）；gates.py = 读收益之前的关卡（冗余、第一环）
   portfolio/   基准、复合分、持仓、成本、回测
   forward/     每月刷新、持仓单、ledger（只追加）、月报
   agents/      LLM 角色（field_mapper）
@@ -39,6 +39,7 @@ docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/
    第一环没达到线的机制不算数；信息优势类必须通过第一环。复合分的单位是卡。预期写在卡上（外部序列发表后的表现，或"未知"），不用回测 IR 折算。
    收益读数方向严重相反（NW t ≤ −2）只触发一次正确性复查（符号、实现），不触发取舍。因子卡片仍须含最长回撤持续、与现有因子相关、换手与成本。
    现有十个因子按 D20 第 8 条原样留在复合分里（卡上标 `grandfathered`），不用本条回头挑。
+   **代码尚未按卡读取：** `portfolio/composite.py`、`backtest.py`、`forward/run_monthly.py` 仍直接读 `factors.load("classic")`；第一张新卡进复合分之前要先接这条线（会碰前向的逐位一致测试）。
 4. **全样本 2016–2026。** OOS 与 T-B 已被历史 campaign 读过、reserve 已解封（D19）；不得再以"样本外"名义引用历史数据段。唯一的样本外证据是 `forward/ledger`，只追加。
 5. **数据 QC 是有限清单**（PLAN_V2 §4），过了就冻结该数据源版本；之后发现的问题写披露，不改规则。
 6. **LLM 做五件事：** 数据工程（科目映射、退出分类、文本提取——提取盲于收益、去标识化）、文献 → spec、生成投资逻辑、批评、报告。不按 IS 表现选因子。
