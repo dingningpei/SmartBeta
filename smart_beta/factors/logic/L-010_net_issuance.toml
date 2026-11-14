@@ -18,3 +18,4 @@ series = "none"
 [redundancy]
 nearest = "op"
 r2 = 0.34                      # rank of this characteristic on the other nine, mean over months (D20 line 0.5, new cards only)
+notes = "2026-11-14: L-014 (net payout from book equity) turned out to be this factor measured from the balance sheet (rank correlation -0.79). Its first-link run on pre-sample fundamentals passed 3/3 and 3/3 with asset growth controlled; the in-sample run on this card's own definition with asset growth controlled was 2/10 and 1/10. Status and composite unchanged."

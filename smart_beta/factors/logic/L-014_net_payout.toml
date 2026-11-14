@@ -1,5 +1,5 @@
 id = "L-014"
-status = "frozen"
+status = "closed_redundant"
 frozen = 2026-11-14
 claim = "Firms that return capital to shareholders earn more than the market expects; firms that take in new equity earn less"
 implementations = ["net_payout"]
@@ -21,5 +21,5 @@ series = "none"
 
 [redundancy]
 nearest = "net_issuance"
-r2 = 0.45
-notes = "R2 on its own controls 0.49, just under the 0.5 line (inputs only, before the freeze); the critic also notes that with profitability and asset growth controlled the measure is growth in liabilities over assets, a financing mix"
+r2 = 0.734
+notes = "closed_redundant after the run: on the monthly layer (June cross-sections 2016-2025, inputs only) R2 on the ten registered characteristics is 0.73 and the rank correlation with net_issuance (L-010) is -0.79. The pre-sample redundancy gate gave 0.45 because net_issuance needs prices and was not among its regressors. The first-link run stays on record; this is not a newly passed logic. See campaigns/2.md section 6"
