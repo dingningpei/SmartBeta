@@ -1,0 +1,24 @@
+id = "L-011"
+status = "frozen"
+frozen = 2026-11-14
+claim = "An improvement in net margin that comes from gross margin lasts longer than one that comes from below the gross line; the market treats both as equally durable"
+implementations = ["margin_mix"]
+expected = "unknown"
+earliest_public = "Lev & Thiagarajan 1993; Abarbanell & Bushee 1997 (gross-margin and SG&A signals) - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent given only claim, mechanism and premise, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "investors extrapolate a change in net margin without regard to its source; gross-margin changes reflect pricing and unit cost and tend to last, changes below the gross line reflect discretionary spending and one-off items and tend to reverse"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability and this year's change in profitability, the larger the share of the margin change that came from gross margin, the higher profitability is next year (+)"
+alternative = "critic: with the net-margin change fixed a higher score is a rise in below-gross-line cost, i.e. expensed investment that lifts later profit; control = SG&A / revenue, t minus t-1"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "gpa"
+r2 = "untested"
+notes = ""

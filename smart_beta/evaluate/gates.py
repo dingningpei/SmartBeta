@@ -52,10 +52,14 @@ def _shift(a: pd.DataFrame, d: int, cols: list[str]) -> pd.DataFrame:
 
 
 def annual_panel(events: pd.DataFrame, entities: pd.DataFrame, years: tuple[int, int] = PRE_SAMPLE_YEARS,
-                 min_assets: float = MIN_ASSETS) -> pd.DataFrame:
+                 min_assets: float = MIN_ASSETS, lags: tuple[str, ...] = ()) -> pd.DataFrame:
     """One row per (cik, fiscal year t) for non-financials with total assets >= ``min_assets``: the
     year's 10-K fields, total assets of t-1 and t+1, revenue of t-1, net income of t+1 (consecutive
-    fiscal years only), the two profit pairs ``p_i, y_i`` / ``p_ii, y_ii`` and the baseline controls."""
+    fiscal years only), the two profit pairs ``p_i, y_i`` / ``p_ii, y_ii`` and the baseline controls.
+
+    ``lags`` (needs the ``concept`` column) adds ``<field>_l`` = the field one fiscal year earlier and
+    ``<field>_same`` = both years report it under the same XBRL concept: a difference across a concept
+    switch is not a change in the business.  Rows are never dropped for a missing lag."""
     k = events[events["form"].str.startswith("10-K")].drop_duplicates(["cik", "field", "period_end", "method"])
     flow = k[k["method"] == "FY"].pivot_table(index=["cik", "period_end"], columns="field", values="value", aggfunc="first")
     stock = k[(k["method"] == "INSTANT") & (k["field"] != "shares")].pivot_table(
@@ -67,6 +71,17 @@ def annual_panel(events: pd.DataFrame, entities: pd.DataFrame, years: tuple[int,
         _shift(a, -1, ["total_assets", "revenue"]), on=["cik", "fy"])
     gap_f, gap_l = (p["period_end_f"] - p["period_end"]).dt.days, (p["period_end"] - p["period_end_l"]).dt.days
     p = p[gap_f.between(350, 380) & gap_l.between(350, 380)].merge(entities[["cik", "is_financial"]], on="cik", how="left")
+    if lags:
+        conc = k[k["field"].isin(lags)].pivot_table(index=["cik", "period_end"], columns="field", values="concept",
+                                                    aggfunc="first").add_suffix("_concept").reset_index()
+        b = a.merge(conc, on=["cik", "period_end"], how="left")
+        cols = [c for f in lags for c in (f, f"{f}_concept") if c in b]
+        prev = b[["cik", "fy"] + cols].assign(fy=lambda x: x["fy"] + 1).rename(columns={c: f"{c}_l" for c in cols})
+        p = p.merge(b[["cik", "fy"] + [c for c in cols if c.endswith("_concept")]], on=["cik", "fy"], how="left")
+        p = p.merge(prev[["cik", "fy"] + [c for c in prev if c.endswith("_l") and c not in p]], on=["cik", "fy"], how="left")
+        for f in lags:
+            if f"{f}_concept" in p:
+                p[f"{f}_same"] = p[f"{f}_concept"].notna() & (p[f"{f}_concept"] == p[f"{f}_concept_l"])
     p = p[(p["is_financial"] == False) & (p["total_assets"] >= min_assets) & (p["total_assets_l"] > 0)  # noqa: E712
           & p["fy"].between(*years)].reset_index(drop=True)
     avg, avg_f = (p["total_assets"] + p["total_assets_l"]) / 2, (p["total_assets_f"] + p["total_assets"]) / 2

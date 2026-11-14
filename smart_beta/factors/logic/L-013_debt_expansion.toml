@@ -1,0 +1,24 @@
+id = "L-013"
+status = "closed_critic"
+frozen = 2026-11-14
+claim = "Firms that expand on borrowed money earn less than the market expects"
+implementations = ["debt_growth", "d_interest"]
+expected = "unknown"
+earliest_public = "Bradshaw, Richardson & Sloan 2006 (external financing) - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent given only claim, mechanism and premise, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "when expansion is financed with debt, creditors are paid first and a shortfall on the new assets falls on equity; investors read balance-sheet growth as strength whatever funds it"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability, this year's change in profitability and asset growth, a larger increase in long-term debt and interest expense relative to assets is followed by lower profitability next year (-)"
+alternative = "critic verdict premise_holds_anyway: profitability is net income after interest, so the debt-funded firm carries a full year of extra interest next year and its net income / assets is lower mechanically"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "net_issuance"
+r2 = "untested"
+notes = "closed before any data was touched; not tested"

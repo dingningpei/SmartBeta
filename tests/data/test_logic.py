@@ -8,11 +8,12 @@ from smart_beta import factors
 
 
 def test_cards_validate_and_cover_the_ten_classic_factors_once():
-    cards = factors.load_logic()
+    cards = [c for c in factors.load_logic() if c["id"] <= "L-010"]
     assert [c["id"] for c in cards] == [f"L-{i:03d}" for i in range(1, 11)]
     impl = [n for c in cards for n in c["implementations"]]
     assert sorted(impl) == sorted(s["name"] for s in factors.load("classic"))
     assert all(c["status"] == "grandfathered" for c in cards)
+    assert all(c["status"] != "grandfathered" for c in factors.load_logic() if c["id"] > "L-010")
 
 
 def test_classic_registry_is_untouched_by_the_logic_layer():
@@ -35,7 +36,7 @@ def test_evidence_rule():
 
 
 def test_supported_cards_among_the_ten():
-    got = {c["id"] for c in factors.load_logic() if factors.supported(c)}
+    got = {c["id"] for c in factors.load_logic() if factors.supported(c) and c["id"] <= "L-010"}
     assert got == {"L-001", "L-003", "L-004", "L-005", "L-006", "L-009"}
 
 

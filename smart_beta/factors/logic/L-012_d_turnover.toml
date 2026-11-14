@@ -1,0 +1,24 @@
+id = "L-012"
+status = "frozen"
+frozen = 2026-11-14
+claim = "Firms whose asset turnover improved earn more than the market expects"
+implementations = ["d_turnover"]
+expected = "unknown"
+earliest_public = "Soliman 2008 (DuPont components) - from memory, not checked"
+provenance = "author (LLM, main session, 2026-11-14): claim, mechanism, type, premise, outcome, implementations, expected; critic (fresh sub-agent given only claim, mechanism and premise, prompt smart_beta/agents/critic.md, 2026-11-14): alternative, nearest, verdict - full text in docs/campaigns/2_critic.txt"
+
+[[mechanism]]
+text = "an improvement in asset turnover reflects better use of the asset base, which competitors are slow to copy and which is slow to show up in margins; investors anchored on margins and earnings under-weight it"
+type = "mispricing"
+first_link = "untested"
+premise = "given current profitability and this year's change in profitability, a rise in revenue / assets from t-1 to t is followed by higher profitability next year (+)"
+alternative = "critic: with revenue / assets and asset growth controlled the change in turnover is pinned down by revenue growth, i.e. operating leverage with a lag; control = revenue growth"
+outcome = "net income / assets of the next fiscal year"
+
+[external]
+series = "none"
+
+[redundancy]
+nearest = "asset_growth"
+r2 = "untested"
+notes = ""

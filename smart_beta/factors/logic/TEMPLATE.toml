@@ -1,7 +1,7 @@
 # Logic card (DECISIONS D20).  Copy to L-nnn_<slug>.toml, fill every field, commit before any data is touched.
 # From that commit the card counts as one trial.  The loader ignores this file (it reads L-*.toml).
 id = "L-000"
-status = "frozen"               # frozen | closed_redundant | closed_first_link | closed_no_evidence | proceeded   (grandfathered: the ten classic factors only)
+status = "frozen"               # frozen | closed_critic | closed_redundant | closed_first_link | closed_no_evidence | proceeded   (grandfathered: the ten classic factors only)
 frozen = 2026-01-01
 claim = ""                      # one sentence
 implementations = []            # factor names; fixed here, evaluated as their average

@@ -1,0 +1,9 @@
+name = "debt_growth"
+title = "Debt growth"
+campaign = 2
+hypothesis = 13
+direction = -1
+fn = "debt_growth"                  # monthly-layer function not written yet: only for cards that pass the gates (campaigns/2.md)
+definition = "(long-term debt t - t-1) / total assets t-1; long-term debt under the same XBRL concept in both years"
+card = "L-013"
+verified = false               # no paper construction is being replicated; the definition is the author's

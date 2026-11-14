@@ -1,0 +1,22 @@
+Critic output, 2026-11-14, fresh sub-agent, prompt = smart_beta/agents/critic.md with the three cards' claim / mechanism / premise appended. Verbatim.
+
+id: L-011
+verdict: logic
+alternative: With the net-margin change held fixed, a higher score is just a rise in below-gross-line cost per dollar of revenue. A rise in SG&A is expensed investment (R&D, advertising, hiring) that lifts later profit whether or not the gross-margin gain lasts.
+alternative_formula: sga_t / revenue_t - sga_{t-1} / revenue_{t-1}
+nearest: gpa
+why_it_may_be_false: Gross-margin gains from input-cost swings or pricing in a cyclical upturn reverse as fast as below-line items. Cost-cutting below the gross line (headcount, overhead) is often permanent.
+
+id: L-012
+verdict: logic
+alternative: With revenue / assets and asset growth both controlled, the change in turnover is algebraically pinned down by revenue growth. The premise is then plain sales growth feeding through fixed costs (operating leverage) with a lag, not better use of assets.
+alternative_formula: revenue_t / revenue_{t-1} - 1
+nearest: asset_growth
+why_it_may_be_false: A turnover rise often comes from a demand spike or a shrinking or written-down asset base, neither of which is an efficiency gain rivals must copy. Turnover is a headline ratio that is hard to argue investors overlook.
+
+id: L-013
+verdict: premise_holds_anyway
+alternative: Profitability is net income after interest. Of two firms with the same asset growth, the debt-funded one carries a full year of extra interest next year, so its net income / assets is mechanically lower even if the new assets earn exactly the same.
+alternative_formula: interest_expense_t / total_assets_t - interest_expense_{t-1} / total_assets_{t-1} (equivalently (lt_debt_t - lt_debt_{t-1}) / total_assets_t)
+nearest: net_issuance
+why_it_may_be_false: Leverage is symmetric, so the mechanism predicts wider dispersion of equity outcomes, not a lower mean. Given asset growth, more debt means less equity issued, so the registered net_issuance factor points the opposite way.

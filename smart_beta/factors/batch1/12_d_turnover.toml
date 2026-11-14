@@ -1,0 +1,9 @@
+name = "d_turnover"
+title = "Change in asset turnover"
+campaign = 2
+hypothesis = 12
+direction = 1
+fn = "d_turnover"                  # monthly-layer function not written yet: only for cards that pass the gates (campaigns/2.md)
+definition = "revenue t / total assets t - revenue t-1 / total assets t-1; revenue under the same XBRL concept in both years"
+card = "L-012"
+verified = false               # no paper construction is being replicated; the definition is the author's
