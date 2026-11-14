@@ -84,17 +84,19 @@ def tilt_month(w: pd.Series, z: pd.Series, k: float) -> pd.Series:
     return t / t.sum()
 
 
-def tilt_targets(m: pd.DataFrame, score: pd.Series, sector_of_cik: pd.Series, k: float) -> dict[pd.Timestamp, pd.Series]:
+def tilt_targets(m: pd.DataFrame, score: pd.Series, sector_of_cik: pd.Series, k: float,
+                 coverage: float = 1.0, floor: float = 0.0) -> dict[pd.Timestamp, pd.Series]:
     """date -> target weights over the whole benchmark.  ``score`` is (date, key)-indexed; ``sector_of_cik``
-    maps cik to a sector label (missing -> "unknown")."""
+    maps cik to a sector label (missing -> "unknown").  ``coverage`` / ``floor``: see :func:`sample_month`."""
     bench = benchmark(m)
-    x = bench.merge(m[["date", "key", "cik", "company_mcap", "beta252"]], on=["date", "key"])
+    x = bench.merge(m[["date", "key", "cik", "company_mcap", "beta252", "rank"]], on=["date", "key"])
     x["sector"] = x["cik"].map(sector_of_cik).fillna("unknown")
     x["score"] = score.reindex(pd.MultiIndex.from_frame(x[["date", "key"]])).to_numpy()
     out = {}
     for d, g in x.groupby("date", sort=True):
         g = g.set_index("key")
-        out[d] = tilt_month(g["w"], neutral_z(g["score"], g["w"], g["sector"], g["beta252"], g["company_mcap"]), k)
+        t = tilt_month(g["w"], neutral_z(g["score"], g["w"], g["sector"], g["beta252"], g["company_mcap"]), k)
+        out[d] = sample_month(t, g["w"], g["rank"], g["sector"], coverage, floor)
     return out
 
 
@@ -102,3 +104,46 @@ def sic2(sic: pd.Series) -> pd.Series:
     """Two-digit SIC as a label; missing -> "unknown"."""
     s = (sic.astype("Float64") // 100).astype("Int64").astype("string")
     return s.fillna("unknown")
+
+
+# --------------------------------------------------------------------------- spec v2.2: an executable sample of v2.1 (campaigns/3.md §6)
+
+KEEP_TOP = 50
+SAMPLE_EDGES = (50, 200, 500, 1000)
+RAKE_ROUNDS = 30
+
+
+def sample_month(t: pd.Series, w_bench: pd.Series, rank: pd.Series, sector: pd.Series, coverage: float, floor: float) -> pd.Series:
+    """A smaller portfolio that keeps the size and sector shape of the full tilt ``t`` (key-indexed, one month).
+
+    The ``KEEP_TOP`` largest benchmark names keep their weight in ``t`` untouched.  Below them, in each size
+    bucket (``SAMPLE_EDGES``), names are kept in descending *benchmark* weight until they cover ``coverage``
+    of the bucket's benchmark weight, plus the largest name of every sector that would otherwise vanish.
+    The kept names start from their weight in ``t`` and are raked (``RAKE_ROUNDS`` rounds, sectors then
+    buckets) so that every bucket has exactly its total in ``t`` and every sector as nearly as possible;
+    then positions under ``floor`` are dropped and the rest raked again.  ``coverage = 1, floor = 0`` returns ``t``."""
+    if coverage >= 1.0 and floor <= 0.0:
+        return t
+    rest = rank > KEEP_TOP
+    bucket = pd.cut(rank[rest], [KEEP_TOP, *SAMPLE_EDGES[1:]], labels=False)
+    kept = pd.Series(False, index=t.index)
+    for _, idx in bucket.groupby(bucket).groups.items():
+        wb = w_bench[idx].sort_values(ascending=False)
+        kept[wb.index[(wb.cumsum() / wb.sum()).shift(fill_value=0.0) < coverage - 1e-12]] = True
+    alive = rest & (t > 0)
+    kept |= w_bench.where(alive).groupby(sector).transform("max").eq(w_bench) & alive    # one name per sector at least
+    kept &= alive
+    sec_target, buc_target = t[rest].groupby(sector[rest]).sum(), t[rest].groupby(bucket).sum()
+
+    def rake(x: pd.Series) -> pd.Series:
+        for _ in range(RAKE_ROUNDS):
+            x = x * (sec_target / x.groupby(sector[x.index]).sum()).reindex(sector[x.index]).to_numpy()
+            x = x * (buc_target / x.groupby(bucket[x.index]).sum()).reindex(bucket[x.index]).to_numpy()
+        return x
+
+    x = rake(t[kept])
+    if floor > 0:
+        x = rake(x[x >= floor])
+    out = pd.Series(0.0, index=t.index)
+    out[~rest], out[x.index] = t[~rest], x
+    return out / out.sum()
