@@ -147,3 +147,85 @@ def sample_month(t: pd.Series, w_bench: pd.Series, rank: pd.Series, sector: pd.S
     out = pd.Series(0.0, index=t.index)
     out[~rest], out[x.index] = t[~rest], x
     return out / out.sum()
+
+
+# --------------------------------------------------------------------------- spec v3: stratified selection (campaigns/3.md §8)
+
+SAT_BUCKETS = (50, 200, 500, 1000)
+KEEP_MULT = 2                                    # an incumbent keeps its slot while its z ranks inside KEEP_MULT x the cell's quota
+
+
+def quota(total: int, share: pd.Series, room: pd.Series) -> pd.Series:
+    """``total`` slots over the cells of ``share`` in proportion to it (largest remainder), never more
+    than ``room`` in a cell; slots a full cell cannot take go to the next largest remainders."""
+    room = room.reindex(share.index).fillna(0).astype(int)
+    total = int(min(total, room.sum()))
+    raw = total * share / share.sum()
+    q = np.minimum(np.floor(raw), room).astype(int)
+    while q.sum() < total:
+        rem = (raw - q).where(q < room, -np.inf)
+        q[rem.idxmax()] += 1
+    return q
+
+
+def stratified_month(t: pd.Series, z: pd.Series, w_bench: pd.Series, rank: pd.Series, division: pd.Series,
+                     beta: pd.Series, n: int | None, held: set) -> pd.Series:
+    """One month of spec v3 from the full tilt ``t`` (key-indexed).  The ``KEEP_TOP`` largest benchmark
+    names keep their weight in ``t``.  Below them ``n`` names are chosen: slots per size bucket in
+    proportion to benchmark weight, inside a bucket per SIC division likewise, inside a cell by ``z``
+    (NaN = not eligible) with last month's holdings ``held`` kept while they rank inside ``KEEP_MULT`` x
+    the cell's slots.  The chosen names start from their weight in ``t`` and are raked to ``t``'s division
+    totals, bucket totals and beta exposure below the core.  ``n = None`` returns ``t``."""
+    if n is None:
+        return t
+    rest = rank > KEEP_TOP
+    bucket = pd.cut(rank[rest], list(SAT_BUCKETS), labels=False)
+    elig = rest & (t > 0) & z.notna()
+    qb = quota(n, w_bench[rest].groupby(bucket).sum(), elig[rest].groupby(bucket).sum())
+    chosen: list = []
+    for b, slots in qb.items():
+        idx = bucket.index[bucket == b]
+        qd = quota(int(slots), w_bench[idx].groupby(division[idx]).sum(), elig[idx].groupby(division[idx]).sum())
+        for dv, q in qd.items():
+            if q == 0:
+                continue
+            cell = z[idx][(division[idx] == dv) & elig[idx]].sort_values(ascending=False, kind="stable")
+            keep = [k for k in cell.index[:KEEP_MULT * q] if k in held][:q]
+            chosen += keep + [k for k in cell.index if k not in keep][:q - len(keep)]
+    sec_t, buc_t = t[rest].groupby(division[rest]).sum(), t[rest].groupby(bucket).sum()
+    b_ = beta.fillna(1.0)
+    total, beta_t = float(t[rest].sum()), float((t[rest] * b_[rest]).sum())
+    x, sec, buc, bx = t[chosen], division[chosen], bucket[chosen], b_[chosen].to_numpy()
+    bx = bx - bx.mean()
+    for _ in range(RAKE_ROUNDS):
+        x = x * (sec_t / x.groupby(sec).sum()).reindex(sec).to_numpy()
+        x = x * (buc_t / x.groupby(buc).sum()).reindex(buc).to_numpy()
+        want = beta_t / total - float(b_[chosen].mean())          # target weighted mean of the centred beta
+        lo, hi = -50.0, 50.0
+        for _ in range(60):                                       # bisection on lambda: weighted mean beta is increasing in it
+            lam = (lo + hi) / 2
+            e = x.to_numpy() * np.exp(lam * bx)
+            lo, hi = (lam, hi) if (e * bx).sum() / e.sum() < want else (lo, lam)
+        x = pd.Series(e / e.sum() * total, index=x.index)
+    out = pd.Series(0.0, index=t.index)
+    out[~rest], out[x.index] = t[~rest], x
+    return out / out.sum()
+
+
+def stratified_targets(m: pd.DataFrame, score: pd.Series, sector_of_cik: pd.Series, division_of_cik: pd.Series,
+                       k: float, n: int | None) -> dict[pd.Timestamp, pd.Series]:
+    """date -> spec-v3 target weights.  Formation depends on the previous month's holdings (the buffer)."""
+    bench = benchmark(m)
+    x = bench.merge(m[["date", "key", "cik", "company_mcap", "beta252", "rank"]], on=["date", "key"])
+    x["sector"] = x["cik"].map(sector_of_cik).fillna("unknown")
+    x["division"] = x["cik"].map(division_of_cik).fillna("unknown")
+    x["score"] = score.reindex(pd.MultiIndex.from_frame(x[["date", "key"]])).to_numpy()
+    out, held = {}, set()
+    for d, g in x.groupby("date", sort=True):
+        g = g.set_index("key")
+        z = neutral_z(g["score"], g["w"], g["sector"], g["beta252"], g["company_mcap"])
+        w = stratified_month(tilt_month(g["w"], z, k), z.where(g["score"].notna() & g["beta252"].notna()), g["w"], g["rank"],
+                             g["division"], g["beta252"], n, held)
+        out[d] = w[w > 0] if n is not None else w
+        held = set(out[d].index[g["rank"].reindex(out[d].index) > KEEP_TOP])
+    return out
