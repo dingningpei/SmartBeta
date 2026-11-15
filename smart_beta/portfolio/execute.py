@@ -14,16 +14,18 @@ from smart_beta.portfolio import construct, costs
 BAND = 1e-3                                      # no order for a change under this share of the account, unless it opens or closes a position
 
 
-def whole_shares(target: pd.Series, held: pd.Series, price: pd.Series, account: float, band: float = BAND) -> tuple[pd.Series, pd.Series]:
+def whole_shares(target: pd.Series, held: pd.Series, price: pd.Series | None, account: float, band: float = BAND,
+                 lot_dollars: float | None = None) -> tuple[pd.Series, pd.Series]:
     """(weights after trading, traded weight per order).  ``target`` and ``held`` are key-indexed weights,
     ``price`` the unadjusted close.  A name is ordered when target and holding differ by at least half a
     share and the order opens, closes or moves at least ``band`` of the account.  If the result exceeds
     the account, shares come off the names furthest above target; cash left over buys whole shares of the
     names furthest below target while one is affordable.  A name without a price is
-    not rounded."""
+    not rounded.  ``lot_dollars`` replaces the share price as the smallest tradable amount of every name
+    (fractional shares: the broker's minimum order), and ``price`` is then unused."""
     idx = target.index.union(held.index)
     t, h = target.reindex(idx).fillna(0.0), held.reindex(idx).fillna(0.0)
-    lot = (price.reindex(idx) / account).fillna(0.0)
+    lot = pd.Series(lot_dollars / account, index=idx) if lot_dollars else (price.reindex(idx) / account).fillna(0.0)
     want = t.where(lot <= 0, np.floor(t / lot.where(lot > 0, 1.0) + 0.5) * lot)
     diff = (want - h).abs()
     trade = ((diff >= 0.5 * lot - 1e-15) & (diff > 0) & ((want == 0) | (h == 0) | (diff >= band))) | ((want == 0) & (h > 0))
@@ -49,7 +51,8 @@ def whole_shares(target: pd.Series, held: pd.Series, price: pd.Series, account: 
     return new[new > 0], traded[traded > 0]
 
 
-def run(m: pd.DataFrame, targets: dict, raw_px: pd.Series, account: float, band: float = BAND) -> tuple[pd.DataFrame, pd.DataFrame]:
+def run(m: pd.DataFrame, targets: dict, raw_px: pd.Series | None, account: float, band: float = BAND,
+        lot_dollars: float | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Monthly series and the executed weights (date, key, w) of ``targets`` traded in whole shares.
     Same conventions as ``backtest.run``; cash earns nothing.  ``raw_px`` is (date, key)-indexed."""
     idx = m.set_index(["date", "key"])
@@ -59,7 +62,8 @@ def run(m: pd.DataFrame, targets: dict, raw_px: pd.Series, account: float, band:
     rows, held, out = [], pd.Series(dtype=float), {}
     for d, w in targets.items():
         w = w[w > 0]
-        new, traded = whole_shares(w, held, at(raw_px, d, w.index.union(held.index)), account, band)
+        px = None if lot_dollars else at(raw_px, d, w.index.union(held.index))
+        new, traded = whole_shares(w, held, px, account, band, lot_dollars)
         cost = float((traded.to_numpy() * costs.one_way(at(dv, d, traded.index).to_numpy())).sum())
         r = at(ret, d, new.index)
         ok = r.notna()

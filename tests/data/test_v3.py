@@ -70,3 +70,10 @@ def test_a_very_large_account_holds_the_target():
     target = pd.Series({"a": 0.5, "b": 0.3, "c": 0.2})
     new, _ = execute.whole_shares(target, pd.Series(dtype=float), pd.Series({"a": 100.0, "b": 30.0, "c": 7.0}), 1e12)
     np.testing.assert_allclose(new, target, atol=1e-9)
+
+
+def test_dollar_lots_ignore_the_share_price():
+    target = pd.Series({"a": 0.5, "b": 0.4996, "c": 0.0004})
+    new, traded = execute.whole_shares(target, pd.Series(dtype=float), None, 1_000.0, lot_dollars=1.0)
+    assert "c" not in new.index and len(traded) == 2                              # 40 cents is under the one-dollar minimum
+    np.testing.assert_allclose(new * 1_000 % 1, 0, atol=1e-9)
