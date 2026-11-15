@@ -213,14 +213,15 @@ def stratified_month(t: pd.Series, z: pd.Series, w_bench: pd.Series, rank: pd.Se
 
 
 def stratified_targets(m: pd.DataFrame, score: pd.Series, sector_of_cik: pd.Series, division_of_cik: pd.Series,
-                       k: float, n: int | None) -> dict[pd.Timestamp, pd.Series]:
-    """date -> spec-v3 target weights.  Formation depends on the previous month's holdings (the buffer)."""
+                       k: float, n: int | None, held: set | None = None) -> dict[pd.Timestamp, pd.Series]:
+    """date -> spec-v3 target weights.  Formation depends on the previous month's satellite names (the
+    buffer); ``held`` seeds it for the first date (the forward layer passes last month's)."""
     bench = benchmark(m)
     x = bench.merge(m[["date", "key", "cik", "company_mcap", "beta252", "rank"]], on=["date", "key"])
     x["sector"] = x["cik"].map(sector_of_cik).fillna("unknown")
     x["division"] = x["cik"].map(division_of_cik).fillna("unknown")
     x["score"] = score.reindex(pd.MultiIndex.from_frame(x[["date", "key"]])).to_numpy()
-    out, held = {}, set()
+    out, held = {}, set(held or ())
     for d, g in x.groupby("date", sort=True):
         g = g.set_index("key")
         z = neutral_z(g["score"], g["w"], g["sector"], g["beta252"], g["company_mcap"])

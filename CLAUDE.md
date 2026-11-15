@@ -1,6 +1,6 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
-**2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）由 DECISIONS D20 定稿，组合构造由 D21 定为规格 v2.1（`docs/campaigns/3.md`）；下面第 2、3、6 条是新写法。D22 把出单规格定为 v3（`campaigns/3.md` §8–§9；n = 200，按 1 美元起的碎股执行，结果记在 D22 末尾）；**前向代码还没有切换，仍按 v2.1 跑**，切换之前不写正式 ledger。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（数据关卡、工作线、删除）仍是提案。**
+**2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）由 DECISIONS D20 定稿，组合构造由 D21 定为规格 v2.1（`docs/campaigns/3.md`）；下面第 2、3、6 条是新写法。D22 把出单规格定为 v3（`campaigns/3.md` §8–§9；n = 200，按 1 美元起的碎股执行，结果记在 D22 末尾）；前向代码已按 v3 出单（2026-11-14）；还没有打 tag，没有正式 ledger。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（数据关卡、工作线、删除）仍是提案。**
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
 每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
 （tag `v1-legacy-final`）；v1 核心（panel / expr / backtest / search / atlas）及其测试和全部 v1 文档到 tag `v1-core-final` 为止（用户 2026-10-29 移出 master）。
@@ -39,7 +39,7 @@ docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/
    第一环没达到线的机制不算数；信息优势类必须通过第一环。复合分的单位是卡。预期写在卡上（外部序列发表后的表现，或"未知"），不用回测 IR 折算。
    收益读数方向严重相反（NW t ≤ −2）只触发一次正确性复查（符号、实现），不触发取舍。因子卡片仍须含最长回撤持续、与现有因子相关、换手与成本。
    现有十个因子按 D20 第 8 条原样留在复合分里（卡上标 `grandfathered`），不用本条回头挑。
-   **出单规格是 v3**（`docs/campaigns/3.md` §8–§9，D22）：基准前 50 大按 v2.1 的权重，其余分层按 z 选 200 只，按 1 美元起的碎股执行；验收看实现指标，回测 IR 只报告。**前向代码仍在形成 v2.1（k = 0.6）的目标权重，还没有执行步骤**；切换完成并打 tag 之前只做仓库外试跑，不写正式 ledger。
+   **出单规格是 v3**（`docs/campaigns/3.md` §8–§9，D22）：基准前 50 大按 v2.1 的权重，其余分层按 z 选 200 只，按 1 美元起的碎股执行；验收看实现指标，回测 IR 只报告。**前向层已按它出单**：`run_monthly` 形成目标（缓冲取自上月 ledger 的 `targets.csv`），按名义账户和 1 美元最小单位执行；ledger 里 `weights.csv` 是交易后的持有、`targets.csv` 是目标、`trades.csv` 是过了不交易带的订单，不含任何真实账户金额。每月查目标的五项（事前 β、SIC 大类、市值档、单票、只数），出带不写入。真实账户的美元订单用 `--account` 与 `--orders-out` 另出，路径必须在仓库外。第一笔正式账之前要给提交打新 tag。
    组合代码按卡读取：`portfolio/specs.py` 列出每个规格的卡清单（v1.1 = 十张，前向层在跑；v1.1+L-011 = 加 L-011，研究用），`composite.spec_ranks` 取秩；月度层用 `m_v1_1`（`m_v1` 加按期末匹配的滞后科目）。
 4. **全样本 2016–2026。** OOS 与 T-B 已被历史 campaign 读过、reserve 已解封（D19）；不得再以"样本外"名义引用历史数据段。唯一的样本外证据是 `forward/ledger`，只追加。
 5. **数据 QC 是有限清单**（PLAN_V2 §4），过了就冻结该数据源版本；之后发现的问题写披露，不改规则。
@@ -57,7 +57,7 @@ source ~/.secrets && .venv/bin/python -m smart_beta.forward.refresh --asof <月�
 .venv/bin/python -m smart_beta.forward.run_monthly --monthly ../data_store/forward/derived/<asof>/monthly/monthly.parquet \
     --assignment '../data_store/discovery_dataset_v1/derived/identity/i-*/identity_assignment.parquet' --asof <asof> --ledger smart_beta/forward/ledger \
     --entities ../data_store/forward/derived/<asof>/fields/entities.parquet \
-    --prices ../data_store/forward/prices/<asof>        # 收盘后次日再跑 refresh；run_monthly 自查 universe ≥ 1,500 且无收益 ≤ 0.5%，要求 HEAD 有 tag
+    --prices ../data_store/forward/prices/<asof>        # 可加 --account <美元> --orders-out <仓库外的 csv> 出真实账户的订单；收盘后次日再跑 refresh；run_monthly 自查 universe ≥ 1,500 且无收益 ≤ 0.5%，要求 HEAD 有 tag
 .venv/bin/python -m smart_beta.forward.report --ledger smart_beta/forward/ledger --asof <asof> \
     --entities ../data_store/forward/derived/<asof>/fields/entities.parquet --out docs/forward
 .venv/bin/python -m pytest tests -q                                          # 全部测试（用 python -m，裸 pytest 找不到 tests 包）
