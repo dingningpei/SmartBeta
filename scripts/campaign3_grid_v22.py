@@ -34,7 +34,7 @@ for c in (0.5, 0.4, 0.3, 0.2):
     held = {d: set(v.index[v > 0]) for d, v in x.set_index("key").groupby("date")["wp"]}
     ds = sorted(held)
     churn = float(np.mean([len(held[b] - held[a]) / len(held[b]) for a, b in zip(ds[:-1], ds[1:])]))
-    in_bands = bool((monthly.beta <= MONTH_BANDS["active_beta_abs"]).all() and (monthly.sic2 <= MONTH_BANDS["sic2_worst_abs_active"]).all()
+    in_bands = bool((monthly.beta <= MONTH_BANDS["active_beta_abs"]).all() and (monthly.sic2 <= 0.01).all()
                     and (monthly.bucket <= MONTH_BANDS["size_bucket_worst_abs_active"]).all() and (monthly.single <= MONTH_BANDS["single_name_max_abs_active"]).all())
     r |= {"names_max": int(monthly.names.max()), "names_min": int(monthly.names.min()), "min_position_median": float(monthly.min_w.median()),
           "monthly_worst": {k: float(monthly[k].max()) for k in ("beta", "sic2", "bucket", "single")}, "months_in_bands": in_bands,

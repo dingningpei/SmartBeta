@@ -9,7 +9,10 @@ The ledger is account-free.  Execution uses the fixed nominal account and one-do
 ``specs.PORTFOLIO``; ``weights.csv`` is what is held after trading (it can sum to slightly less than 1,
 the rest is cash), ``targets.csv`` the target, ``trades.csv`` the orders that pass the no-trade band.
 ``--account`` with ``--orders-out`` also writes a dollar order list for a real account; that file must
-be outside the repository and the amount is never written to the ledger.
+be outside the repository and the amount is never written to the ledger.  The list starts from the
+ledger's drifted holdings, so it fits an account that has followed the ledger; ``--from-cash`` orders the
+whole target instead (the first real month).  Tickers are the data vendor's (``BRK-B``); the broker's
+symbol format is not checked.
 
 Checks before anything is written: the formation month has at least ``MIN_UNIVERSE`` universe names
 and at most ``MAX_RET_MISSING`` of them lack a return (a fetch before the close leaves holes); the
@@ -112,7 +115,7 @@ def month_return(w: pd.Series, ret: pd.Series) -> tuple[float, pd.Series, int]:
 
 def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, str], manifest_extra: dict,
         sector_of_cik: pd.Series, division_of_cik: pd.Series, accept_checks: bool = False,
-        account: float | None = None, orders_out: Path | None = None) -> dict:
+        account: float | None = None, orders_out: Path | None = None, from_cash: bool = False) -> dict:
     out = ledger / asof.strftime("%Y-%m-%d")
     if out.exists():
         raise SystemExit(f"{out} exists: the ledger is append-only")
@@ -180,8 +183,9 @@ def run(m: pd.DataFrame, asof: pd.Timestamp, ledger: Path, tickers: dict[str, st
     table(new).to_csv(out / "weights.csv", index=False)
     table(w).assign(satellite=lambda t: (idx["rank"].reindex(t["key"]) > construct.KEEP_TOP).to_numpy()).to_csv(out / "targets.csv", index=False)
     if account is not None and orders_out is not None:
-        real, _ = execute.whole_shares(w, drift, None, account, BAND, LOT)
-        order_list(real, drift, account, tickers).to_csv(orders_out, index=False)
+        start = pd.Series(dtype=float) if from_cash else drift       # an account that did not follow the ledger starts from cash
+        real, _ = execute.whole_shares(w, start, None, account, BAND, LOT)
+        order_list(real, start, account, tickers).to_csv(orders_out, index=False)
     table(bench.set_index("key")["w"]).to_csv(out / "bench_weights.csv", index=False)
     trades.to_csv(out / "trades.csv", index=False)
     if missing:
@@ -212,6 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--accept-checks", action="store_true", help="write the month although a monthly band is exceeded")
     ap.add_argument("--account", type=float, help="real account size in dollars, for --orders-out only; never written to the ledger")
     ap.add_argument("--orders-out", help="csv path outside the repository for the dollar order list")
+    ap.add_argument("--from-cash", action="store_true", help="the real account holds nothing yet: order the whole target, not the changes from the ledger's holdings")
     a = ap.parse_args(argv)
     if not a.allow_dirty:
         if _git("status", "--porcelain", "--untracked-files=no"):
@@ -235,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     sector, division = construct.sic2(sic), sic_division(sic)
     extra |= {"entities": a.entities, "entities_sha256": _sha256(a.entities)}
     res = run(m, pd.Timestamp(a.asof), Path(a.ledger), dict(zip(asg["security_key"], asg["ticker"])), extra, sector, division, a.accept_checks,
-              a.account, Path(a.orders_out) if a.orders_out else None)
+              a.account, Path(a.orders_out) if a.orders_out else None, a.from_cash)
     print(json.dumps(res, indent=1, default=str))
     return 0
 

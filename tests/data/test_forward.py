@@ -87,5 +87,13 @@ def test_real_account_stays_out_of_the_ledger_and_other_specs_are_not_chained(tm
         assert "54321" not in f.read_text()
     man = ledger / d0.strftime("%Y-%m-%d") / "manifest.json"
     man.write_text(json.dumps(json.loads(man.read_text()) | {"spec": "portfolio spec v2.1 (campaigns/3.md)"}))
+    fw.run(m, d1, tmp_path / "l2", {}, {}, sector, division, account=54321.0, orders_out=orders)   # (fresh ledger, first month)
+    fw.run(m, d0, tmp_path / "l3", {}, {}, sector, division)
+    fw.run(m, d1, tmp_path / "l3", {}, {}, sector, division, account=54321.0, orders_out=orders)
+    few = len(pd.read_csv(orders))
+    fw.run(m, d0, tmp_path / "l4", {}, {}, sector, division)
+    fw.run(m, d1, tmp_path / "l4", {}, {}, sector, division, account=54321.0, orders_out=orders, from_cash=True)
+    whole = pd.read_csv(orders)
+    assert few < 150 < len(whole) and (whole["side"] == "buy").all()                # from cash: the whole target is bought
     with pytest.raises(SystemExit, match="another spec"):
         fw.run(m, d1, ledger, {}, {}, sector, division)
