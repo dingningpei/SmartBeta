@@ -16,7 +16,7 @@ import gzip, html, json, random, re
 from pathlib import Path
 from scripts.observer_count import EXCHANGES, OUT, get, parse_index
 
-TYPES = ("S-1", "424B4", "424B5", "NT 10-K", "NT 10-Q", "25-NSE", "144", "SC 13D", "SC TO-T", "DEFM14A")
+TYPES = ("S-1", "424B4", "424B5", "NT 10-K", "NT 10-Q", "25-NSE", "144", "SCHEDULE 13D", "SC TO-T", "DEFM14A")   # EDGAR now names it "SCHEDULE 13D"; step 1 counted the old name and found 0
 ITEMS = ("1.01", "2.03", "3.01")
 PHRASE = re.compile(r"(no later than|on or before|within \d+ (?:calendar |business )?days|expir|deadline|lock-?up|matur|"
                     r"compliance period|convert|conversion price|redeem|redemption|delist|must|is required to|shall)", re.I)
