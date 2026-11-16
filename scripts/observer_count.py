@@ -45,7 +45,8 @@ def get(url: str) -> bytes:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (403, 404):          # SEC answers 403 for some missing archive paths
+                print(f"HTTP {e.code} {url}", file=sys.stderr, flush=True)
                 return b""
             time.sleep(2 ** attempt)
         except urllib.error.URLError:
@@ -77,6 +78,9 @@ def main() -> int:
     rows = []
     d = date(2026, 10, 1)
     while d <= date(2026, 10, 31):
+        if d.weekday() >= 5:
+            d += timedelta(days=1)
+            continue
         raw = get(f"https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/form.{d:%Y%m%d}.idx")
         if raw:
             (OUT / f"form.{d:%Y%m%d}.idx.gz").write_bytes(gzip.compress(raw))
