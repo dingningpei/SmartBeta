@@ -1,0 +1,11 @@
+{"trial": 1, "name": "bm", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": -0.6752, "verdict": "不通过"}
+{"trial": 2, "name": "ep", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.8229, "verdict": "不通过"}
+{"trial": 3, "name": "gpa", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 1.9504, "verdict": "不通过"}
+{"trial": 4, "name": "op", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 1.6663, "verdict": "不通过"}
+{"trial": 5, "name": "asset_growth", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": -1.2891, "verdict": "不通过"}
+{"trial": 6, "name": "mom_12_1", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": -0.0244, "verdict": "不通过"}
+{"trial": 7, "name": "low_vol", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.2934, "verdict": "不通过"}
+{"trial": 8, "name": "low_beta", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": -1.019, "verdict": "不通过"}
+{"trial": 9, "name": "accruals", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.6569, "verdict": "不通过"}
+{"trial": 10, "name": "net_issuance", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 1.4347, "verdict": "不通过"}
+{"trial": 11, "name": "margin_mix", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.4182, "verdict": "不通过"}

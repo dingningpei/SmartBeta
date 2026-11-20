@@ -1,6 +1,7 @@
 # SmartBeta — 工作方式（v2，2026-10-26 重写）
 
-**2026-11-16（D23）：回到因子投资，按规格 v3 每月记纸面账；验收是执行，收益只记录不判定；不再出新规格、不再在 2016–2026 美股样本上找因子。11-14 到 11-16 读申报文件那条路已关（`smart_beta/crowding/` 留作记录）。**
+**2026-11-20（D24）：因子是否进综合分由统一评价决定（`docs/planning/EVALUATION_2026-11-20.md`，`smart_beta/evaluate/unified.py`，账在 `evaluate/ledger.jsonl`）。任何来源的因子都是候选；每个因子只评价一次，计入尝试次数。校准结果：现有十一个因子全部不通过；11-30 照现有综合分出单，12-31 起综合分只含通过的因子（现在为空，即持仓单 = 基准）。下面规则 2、3、6 里与此冲突的写法（"收益不参与取舍"、逻辑卡作为门槛、"不按 IS 表现选因子"）以 D24 为准；规则 9 的"不做显著性主张"不适用于评价的通过 / 不通过。**
+**2026-11-16（D23）：按规格 v3 每月记纸面账；组合层面的停止规则见 D23。其中"不再找因子"已于 11-19 撤回。11-14 到 11-16 读申报文件那条路已关（`smart_beta/crowding/` 留作记录）。**
 **2026-11-14：因子的方法结构（逻辑卡、读收益之前的关卡、收益不参与取舍）由 DECISIONS D20 定稿，组合构造由 D21 定为规格 v2.1（`docs/campaigns/3.md`）；下面第 2、3、6 条是新写法。D22 把出单规格定为 v3（`campaigns/3.md` §8–§9；n = 200，按 1 美元起的碎股执行，结果记在 D22 末尾）；前向代码已按 v3 出单（2026-11-14）；还没有打 tag，没有正式 ledger。`docs/planning/REVIEW_V3_2026-11-12.md` 的其余部分（数据关卡、工作线、删除）仍是提案。**
 目标、原则、架构、路线图在 `docs/planning/PLAN_V2_2026-10-26.md`；为什么这样改在 `docs/planning/REVIEW_AND_REDESIGN_2026-10-26.md`；
 每周一条决定记在 `docs/planning/DECISIONS.md`（倒序，D19 起为 v2）。**master 只放 v2。** v1 在 git 里：2026-10-21 之前的代码在分支 `archive/legacy`
@@ -18,7 +19,7 @@
 smart_beta/
   data/        数据源（Tiingo、EDGAR）、身份表、eligibility、月度层、QC
   factors/     因子注册表（classic/*.toml）与计算；logic/L-*.toml 是上一层的逻辑卡（一条逻辑挂若干实现）
-  evaluate/    因子卡片、统计（NW t）；gates.py = 读收益之前的关卡（冗余、第一环）
+  evaluate/    unified.py = 统一评价 v1（IC、半衰期、衰竭监测；ledger.jsonl 只追加）；因子卡片、统计（NW t）；gates.py = 读收益之前的检查（现在只作卡片上的一栏）
   portfolio/   基准、复合分、持仓、成本、回测、execute（碎股执行）
   crowding/    已关：测"市场是否已反应完"的工具，两次没通过校准（D23 之前的重启尝试）
   forward/     每月刷新、持仓单、ledger（只追加）、月报
