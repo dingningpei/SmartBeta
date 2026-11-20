@@ -1,0 +1,10 @@
+name = "debt_expansion"
+title = "Debt expansion (logic L-013: mean rank of its two calculations)"
+campaign = 2
+hypothesis = 18
+direction = 1
+fn = "debt_expansion"
+definition = "mean of the monthly percentile ranks of -debt_growth and -d_interest over the calculations a name has (DECISIONS D25: one logic, one factor value, one attempt)"
+parts = ["debt_growth", "d_interest"]
+card = "L-013"
+verified = false               # no paper construction is being replicated; the definitions are the author's (2026-11-14)

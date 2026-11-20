@@ -74,4 +74,65 @@ def log_me(m: pd.DataFrame) -> pd.Series:
     return np.log(m["company_mcap"])
 
 
-FUNCTIONS = {f.__name__: f for f in (bm, ep, gpa, op, asset_growth, mom_12_1, vol252, beta252, accruals, net_issuance, log_me, margin_mix)}
+# ---- batch 1 (definitions in factors/batch1/*.toml, committed 2026-11-14 before any data; DECISIONS D25).
+# House conventions for a year-on-year change: both values under the same XBRL concept, the two period ends
+# 350-380 days apart, the current period end at most 456 days old; nothing is filled.  Needs m_v1_2.
+
+def _yoy_ok(m: pd.DataFrame, f: str, lag: str = "y1") -> pd.Series:
+    span = (m[f"{f}_pe"] - m[f"{f}_pe_{lag}"]).dt.days
+    return (m[f"{f}_cc"].notna() & (m[f"{f}_cc"] == m[f"{f}_cc_{lag}"]) & span.between(350, 380)
+            & ((m["date"] - m[f"{f}_pe"]).dt.days <= 456))
+
+
+def _same_end(m: pd.DataFrame, a: str, b: str) -> pd.Series:
+    return (m[f"{a}_pe"] - m[f"{b}_pe"]).dt.days.abs() <= 5
+
+
+def d_turnover(m: pd.DataFrame) -> pd.Series:
+    ok = _yoy_ok(m, "revenue", "l12") & _yoy_ok(m, "total_assets") & _same_end(m, "revenue", "total_assets")
+    ok &= (m["total_assets"] > 0) & (m["total_assets_y1"] > 0)
+    return (m["revenue"] / m["total_assets"] - m["revenue_l12"] / m["total_assets_y1"]).where(ok)
+
+
+def _change_on_assets(m: pd.DataFrame, f: str) -> pd.Series:
+    ok = _yoy_ok(m, f) & _yoy_ok(m, "total_assets") & _same_end(m, f, "total_assets") & (m["total_assets_y1"] > 0)
+    return ((m[f] - m[f"{f}_y1"]) / m["total_assets_y1"]).where(ok)
+
+
+def debt_growth(m: pd.DataFrame) -> pd.Series:
+    return _change_on_assets(m, "lt_debt")
+
+
+def d_interest(m: pd.DataFrame) -> pd.Series:
+    return _change_on_assets(m, "interest_expense")
+
+
+def net_payout(m: pd.DataFrame) -> pd.Series:
+    ok = _same_end(m, "net_income", "equity") & ((m["date"] - m["net_income_pe"]).dt.days <= 456)
+    return (m["net_income"] / m["total_assets_y1"] - _change_on_assets(m, "equity")).where(ok)
+
+
+def implied_rate(m: pd.DataFrame) -> pd.Series:
+    ok = _yoy_ok(m, "lt_debt") & _same_end(m, "interest_expense", "lt_debt") & (m["lt_debt"] > 0) & (m["lt_debt_y1"] > 0)
+    ok &= m["interest_expense"] > 0
+    return (m["interest_expense"] / ((m["lt_debt"] + m["lt_debt_y1"]) / 2)).where(ok)
+
+
+def coverage(m: pd.DataFrame) -> pd.Series:
+    return (m["operating_income"] / m["interest_expense"]).where(m["interest_expense"] > 0)
+
+
+def mean_rank(m: pd.DataFrame, parts: tuple[tuple[str, int], ...]) -> pd.Series:
+    """One logic, several calculations (D25): each calculation is signed, ranked by month inside the rows given,
+    and the ranks are averaged over the calculations a name has.  The result is the logic's single factor value."""
+    ranks = [(FUNCTIONS[n](m) * d).replace([np.inf, -np.inf], np.nan).groupby(m["date"]).rank(pct=True) for n, d in parts]
+    return pd.concat(ranks, axis=1).mean(axis=1)
+
+
+def debt_expansion(m: pd.DataFrame) -> pd.Series:
+    """L-013: high = little borrowing.  Its two calculations are listed on the card."""
+    return mean_rank(m, (("debt_growth", -1), ("d_interest", -1)))
+
+
+FUNCTIONS = {f.__name__: f for f in (bm, ep, gpa, op, asset_growth, mom_12_1, vol252, beta252, accruals, net_issuance, log_me, margin_mix,
+                                     d_turnover, debt_growth, d_interest, net_payout, implied_rate, coverage, debt_expansion)}

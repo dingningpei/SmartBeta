@@ -49,6 +49,7 @@ WINDOW = 252
 MIN_DAYS = 189
 FIELDS = ("equity", "total_assets", "revenue", "cogs", "operating_income", "interest_expense", "net_income", "cfo")
 LAG_FIELDS = ("revenue", "cogs", "net_income")       # m_v1_1: value, period end and XBRL concept now and one year earlier
+Y1_FIELDS = ("total_assets", "equity", "interest_expense", "lt_debt")   # m_v1_2 (DECISIONS D25): the same, suffix ``_y1``
 
 
 def read_daily(path: str | Path, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
@@ -97,8 +98,9 @@ def rolling_vol_beta(R: np.ndarray, mkt: np.ndarray, ends: np.ndarray) -> tuple[
     return vol, beta
 
 
-def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str]) -> dict[str, np.ndarray]:
-    """(M, K) grids for ``LAG_FIELDS``: ``<f>_pe`` / ``<f>_cc`` = period end and XBRL concept (integer code)
+def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str],
+                fields: tuple[str, ...] = LAG_FIELDS, tag: str = "l12") -> dict[str, np.ndarray]:
+    """(M, K) grids for ``fields`` (the lag suffix is ``tag``; described here for the default ``l12``): ``<f>_pe`` / ``<f>_cc`` = period end and XBRL concept (integer code)
     of the value in force at each date; ``<f>_l12`` / ``<f>_pe_l12`` / ``<f>_cc_l12`` = value, period end and
     concept of the same field for the period ending one year (365 +- 15 days) before that period end, as
     first reported and already available at the date.  The lag is matched on the period, not on the
@@ -108,7 +110,7 @@ def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str]) 
     now = dates.to_numpy().astype("datetime64[ns]")
     kidx = {k: j for j, k in enumerate(keys)}
     out = {}
-    for f in LAG_FIELDS:
+    for f in fields:
         pe_now = asof_matrix(ev, f, now, keys, column="period_end")
         out[f"{f}_pe"], out[f"{f}_cc"] = pe_now, asof_matrix(ev, f, now, keys, column="concept_code")
         val = np.full(pe_now.shape, np.nan)
@@ -127,7 +129,28 @@ def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str]) 
             ok = ~np.isnat(tgt) & (np.abs(pes[i] - tgt) <= np.timedelta64(15, "D")) & (avail[i] <= now)
             val[ok, j], cc[ok, j] = g["value"].to_numpy()[i[ok]], g["concept_code"].to_numpy()[i[ok]]
             pel[ok, j] = g["period_end"].to_numpy().astype("datetime64[ns]")[i[ok]]
-        out[f"{f}_l12"], out[f"{f}_pe_l12"], out[f"{f}_cc_l12"] = val, pel, cc
+        out[f"{f}_{tag}"], out[f"{f}_pe_{tag}"], out[f"{f}_cc_{tag}"] = val, pel, cc
+    return out
+
+
+def extend(m: pd.DataFrame, events: pd.DataFrame, fields: tuple[str, ...] = Y1_FIELDS) -> pd.DataFrame:
+    """``m_v1_1`` plus, for each of ``fields``: the value in force (when the layer does not have it), its period
+    end and concept, and the period-matched value one year earlier under the suffix ``_y1`` (``lag_columns``).
+    ``total_assets_l12`` stays the calendar as-of value of m_v1; ``total_assets_y1`` is matched on the period.
+    Refuses if a value the layer already has is not reproduced.  Reads no price and no return."""
+    dates, keys = pd.DatetimeIndex(sorted(m["date"].unique())), sorted(m["key"].unique())
+    r, c = dates.get_indexer(m["date"]), pd.Index(keys).get_indexer(m["key"])
+    d64 = dates.to_numpy().astype("datetime64[ns]")
+    out = m.copy()
+    for f in fields:
+        now = asof_matrix(events, f, d64, keys)[r, c]
+        if f in m.columns:
+            if not np.array_equal(now, m[f].to_numpy(), equal_nan=True):
+                raise ValueError(f"{f}: recomputed values differ from the layer; events and layer do not match")
+        else:
+            out[f] = now
+    for name, a in lag_columns(events, dates, keys, fields, "y1").items():
+        out[name] = a[r, c]
     return out
 
 

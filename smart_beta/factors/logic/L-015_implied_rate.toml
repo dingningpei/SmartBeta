@@ -1,5 +1,5 @@
 id = "L-015"
-status = "closed_first_link"
+status = "not_submitted"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_first_link; inputs-only check 2026-11-20: benchmark coverage 0.54, under the 0.60 veto, so no attempt is spent on it as defined
 frozen = 2026-11-14
 claim = "Firms that pay a high interest rate on their debt earn less than the equity market expects"
 implementations = ["implied_rate"]

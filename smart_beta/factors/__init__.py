@@ -12,7 +12,8 @@ from pathlib import Path
 
 REGISTRY = Path(__file__).parent
 
-LOGIC_STATUS = ("frozen", "closed_critic", "closed_redundant", "closed_first_link", "closed_no_evidence", "proceeded", "grandfathered")
+LOGIC_STATUS = ("frozen", "closed_critic", "closed_redundant", "closed_first_link", "closed_no_evidence", "proceeded", "grandfathered",
+                "queued", "not_submitted")     # D25: waiting for its one evaluation / inputs-only check says the coverage veto would fire
 FAMILIES = ("classic", "batch1")
 LOGIC_TYPES = ("risk", "mispricing", "information")
 LINK_STATES = ("none", "untested", "failed", "passed")

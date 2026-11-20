@@ -1,5 +1,5 @@
 id = "L-012"
-status = "closed_critic"
+status = "queued"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic
 frozen = 2026-11-14
 claim = "Firms whose asset turnover improved earn more than the market expects"
 implementations = ["d_turnover"]

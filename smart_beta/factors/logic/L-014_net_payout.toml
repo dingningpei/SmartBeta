@@ -1,5 +1,5 @@
 id = "L-014"
-status = "closed_redundant"
+status = "queued"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_redundant
 frozen = 2026-11-14
 claim = "Firms that return capital to shareholders earn more than the market expects; firms that take in new equity earn less"
 implementations = ["net_payout"]

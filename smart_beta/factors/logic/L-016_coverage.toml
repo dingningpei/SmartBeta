@@ -1,5 +1,5 @@
 id = "L-016"
-status = "closed_critic"
+status = "queued"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic
 frozen = 2026-11-14
 claim = "Firms whose operating profit barely covers their interest earn less than the market expects"
 implementations = ["coverage"]
