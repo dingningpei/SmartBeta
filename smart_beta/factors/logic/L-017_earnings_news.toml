@@ -1,0 +1,24 @@
+id = "L-017"
+status = "queued"               # D25: waiting for its one evaluation
+frozen = 2026-11-20
+claim = "Firms whose latest quarter beat the same quarter a year earlier earn more than the market expects over the following months"
+implementations = ["d_q_income", "d_q_revenue"]        # evaluated as the single factor earnings_news (mean rank)
+expected = "unknown; the author's guess, written before any return: IC t under the bar more likely than not"
+earliest_public = "post-earnings-announcement drift: Ball & Brown 1968; Foster, Olsen & Shevlin 1984 (seasonal-random-walk surprise); Bernard & Thomas 1989; revenue surprise: Jegadeesh & Livnat 2006 - all from memory, not checked; none of these papers is on disk"
+provenance = "author (LLM, main session, 2026-11-20): every field. No critic run. The definition was written after the user approved the example in the 2026-11-20 discussion and before the quarter columns were built; no return was read"
+seen = "the author knows the general 2016-2026 record of well-known anomalies (knowledge cutoff 2026-06); this definition itself has not been computed on any data before this commit"
+deviation = "from the literature, not from the house conventions: the surprise is scaled by average total assets (the papers scale by the standard deviation of past surprises or by price); the value becomes usable at the 10-Q / 10-K filing date, which is days to weeks after the earnings announcement, so the first part of any drift is missed"
+
+[[mechanism]]
+text = "investors under-react to the news in a quarter's earnings and sales; prices keep moving in the direction of the news for some months"
+type = "mispricing"
+first_link = "none"
+reason = "the premise is about expectations; without analyst forecasts or announcement-day prices built into the layer there is no non-return outcome to test"
+
+[external]
+series = "none"                 # no public series of this construction on disk; record from memory, not checked: strong before 2000, reported much weaker since in large US stocks
+
+[redundancy]
+nearest = "mom_12_1"
+r2 = "untested"
+notes = "inputs-only pre-check (coverage, share explained by the controls) recorded in DECISIONS D26"

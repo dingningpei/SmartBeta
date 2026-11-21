@@ -122,6 +122,30 @@ def coverage(m: pd.DataFrame) -> pd.Series:
     return (m["operating_income"] / m["interest_expense"]).where(m["interest_expense"] > 0)
 
 
+# ---- L-017 earnings news (definitions in batch1/19-21, committed before the columns were built; DECISIONS D26).
+
+def _quarter_change(m: pd.DataFrame, f: str) -> pd.Series:
+    """This quarter minus the same quarter a year earlier (= TTM now - TTM one quarter earlier), over the
+    average of total assets now and a year earlier.  Same XBRL concept at both ends, period ends 76-106 days
+    apart, the current period end at most 456 days old, total assets matched on the period."""
+    avg = (m["total_assets"] + m["total_assets_y1"]) / 2
+    ok = m[f"{f}_cc"].notna() & (m[f"{f}_cc"] == m[f"{f}_cc_q1"]) & (m[f"{f}_pe"] - m[f"{f}_pe_q1"]).dt.days.between(76, 106)
+    ok &= ((m["date"] - m[f"{f}_pe"]).dt.days <= 456) & _yoy_ok(m, "total_assets") & (avg > 0)
+    return ((m[f] - m[f"{f}_q1"]) / avg).where(ok)
+
+
+def d_q_income(m: pd.DataFrame) -> pd.Series:
+    return _quarter_change(m, "net_income")
+
+
+def d_q_revenue(m: pd.DataFrame) -> pd.Series:
+    return _quarter_change(m, "revenue")
+
+
+def earnings_news(m: pd.DataFrame) -> pd.Series:
+    return mean_rank(m, (("d_q_income", 1), ("d_q_revenue", 1)))
+
+
 def mean_rank(m: pd.DataFrame, parts: tuple[tuple[str, int], ...]) -> pd.Series:
     """One logic, several calculations (D25): each calculation is signed, ranked by month inside the rows given,
     and the ranks are averaged over the calculations a name has.  The result is the logic's single factor value."""
@@ -135,4 +159,5 @@ def debt_expansion(m: pd.DataFrame) -> pd.Series:
 
 
 FUNCTIONS = {f.__name__: f for f in (bm, ep, gpa, op, asset_growth, mom_12_1, vol252, beta252, accruals, net_issuance, log_me, margin_mix,
-                                     d_turnover, debt_growth, d_interest, net_payout, implied_rate, coverage, debt_expansion)}
+                                     d_turnover, debt_growth, d_interest, net_payout, implied_rate, coverage, debt_expansion,
+                                     d_q_income, d_q_revenue, earnings_news)}

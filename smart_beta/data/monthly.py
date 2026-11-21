@@ -49,6 +49,7 @@ WINDOW = 252
 MIN_DAYS = 189
 FIELDS = ("equity", "total_assets", "revenue", "cogs", "operating_income", "interest_expense", "net_income", "cfo")
 LAG_FIELDS = ("revenue", "cogs", "net_income")       # m_v1_1: value, period end and XBRL concept now and one year earlier
+Q1_FIELDS = ("net_income", "revenue")                 # m_v1_3 (D26): the TTM value one quarter earlier, suffix ``_q1``
 Y1_FIELDS = ("total_assets", "equity", "interest_expense", "lt_debt")   # m_v1_2 (DECISIONS D25): the same, suffix ``_y1``
 
 
@@ -99,13 +100,14 @@ def rolling_vol_beta(R: np.ndarray, mkt: np.ndarray, ends: np.ndarray) -> tuple[
 
 
 def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str],
-                fields: tuple[str, ...] = LAG_FIELDS, tag: str = "l12") -> dict[str, np.ndarray]:
+                fields: tuple[str, ...] = LAG_FIELDS, tag: str = "l12", days: int = 365, tol: int = 15) -> dict[str, np.ndarray]:
     """(M, K) grids for ``fields`` (the lag suffix is ``tag``; described here for the default ``l12``): ``<f>_pe`` / ``<f>_cc`` = period end and XBRL concept (integer code)
     of the value in force at each date; ``<f>_l12`` / ``<f>_pe_l12`` / ``<f>_cc_l12`` = value, period end and
     concept of the same field for the period ending one year (365 +- 15 days) before that period end, as
     first reported and already available at the date.  The lag is matched on the period, not on the
     calendar: an as-of lookup one year back returns a period 9 or 15 months earlier whenever the two
-    years' filings fall on different sides of the date.  ``events`` needs ``period_end`` and ``concept``."""
+    years' filings fall on different sides of the date.  ``events`` needs ``period_end`` and ``concept``.
+    ``days`` / ``tol`` set the distance between the two period ends (default one year; 91 +- 15 = one quarter)."""
     ev = events.assign(concept_code=pd.factorize(events["concept"])[0].astype(float))
     now = dates.to_numpy().astype("datetime64[ns]")
     kidx = {k: j for j, k in enumerate(keys)}
@@ -123,10 +125,10 @@ def lag_columns(events: pd.DataFrame, dates: pd.DatetimeIndex, keys: list[str],
                 continue
             pes = g["period_end"].to_numpy().astype("datetime64[D]")
             avail = g["available"].to_numpy().astype("datetime64[ns]")
-            tgt = pe_now[:, j].astype("datetime64[D]") - np.timedelta64(365, "D")
+            tgt = pe_now[:, j].astype("datetime64[D]") - np.timedelta64(days, "D")
             i = np.clip(np.searchsorted(pes, tgt), 0, len(pes) - 1)
             i = np.where((i > 0) & (np.abs(pes[np.maximum(i - 1, 0)] - tgt) < np.abs(pes[i] - tgt)), i - 1, i)
-            ok = ~np.isnat(tgt) & (np.abs(pes[i] - tgt) <= np.timedelta64(15, "D")) & (avail[i] <= now)
+            ok = ~np.isnat(tgt) & (np.abs(pes[i] - tgt) <= np.timedelta64(tol, "D")) & (avail[i] <= now)
             val[ok, j], cc[ok, j] = g["value"].to_numpy()[i[ok]], g["concept_code"].to_numpy()[i[ok]]
             pel[ok, j] = g["period_end"].to_numpy().astype("datetime64[ns]")[i[ok]]
         out[f"{f}_{tag}"], out[f"{f}_pe_{tag}"], out[f"{f}_cc_{tag}"] = val, pel, cc
@@ -239,6 +241,22 @@ def build(e: pd.DataFrame, events: pd.DataFrame, ents: pd.DataFrame, identity: p
     fin = dict(zip(ents["cik"], ents["is_financial"]))
     out["is_financial"] = out["cik"].map(fin).fillna(False).astype(bool)
     return out.sort_values(["date", "key"]).reset_index(drop=True)
+
+
+def quarter_lags(m: pd.DataFrame, events: pd.DataFrame, fields: tuple[str, ...] = Q1_FIELDS) -> pd.DataFrame:
+    """``m_v1_2`` plus ``<f>_q1`` / ``<f>_pe_q1`` / ``<f>_cc_q1``: the TTM value, period end and concept of the
+    period ending one quarter (91 +- 15 days) before the one in force, already available at the date.
+    TTM now minus TTM one quarter earlier = this quarter minus the same quarter a year earlier (the prior
+    fiscal year and the two year-to-date terms cancel; see ``edgar_fields.ttm``).  Reads no price and no return."""
+    dates, keys = pd.DatetimeIndex(sorted(m["date"].unique())), sorted(m["key"].unique())
+    r, c = dates.get_indexer(m["date"]), pd.Index(keys).get_indexer(m["key"])
+    out = m.copy()
+    for name, a in lag_columns(events, dates, keys, fields, "q1", days=91, tol=15).items():
+        if name.endswith("_q1"):
+            out[name] = a[r, c]
+        elif not np.array_equal(a[r, c], m[name].to_numpy(), equal_nan=True):
+            raise ValueError(f"{name}: recomputed values differ from the layer; events and layer do not match")
+    return out
 
 
 def qc(m: pd.DataFrame) -> dict:

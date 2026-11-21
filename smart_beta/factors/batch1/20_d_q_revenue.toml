@@ -1,0 +1,9 @@
+name = "d_q_revenue"
+title = "Quarterly change in revenue"
+campaign = 2
+hypothesis = 20
+direction = 1
+fn = "d_q_revenue"
+definition = "(revenue of the latest quarter - revenue of the same quarter a year earlier) / mean(total assets now, a year earlier); computed as TTM now - TTM one quarter earlier; same XBRL concept at both ends; period ends 76-106 days apart; period end at most 456 days old"
+card = "L-017"
+verified = false               # the author's definition under the house conventions (D25); not a replication of a paper's construction

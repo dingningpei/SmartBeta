@@ -1,0 +1,10 @@
+name = "earnings_news"
+title = "Earnings news (logic L-017: mean rank of its two calculations)"
+campaign = 2
+hypothesis = 21
+direction = 1
+fn = "earnings_news"
+definition = "mean of the monthly percentile ranks of d_q_income and d_q_revenue over the calculations a name has (D25: one logic, one factor value, one attempt)"
+parts = ["d_q_income", "d_q_revenue"]
+card = "L-017"
+verified = false
