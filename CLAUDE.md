@@ -29,7 +29,7 @@ scripts/       一次性脚本（review_v3/ 的核对、campaign2_* 的关卡运
 docs/          planning/（PLAN_V2、REVIEW、DECISIONS）、campaigns/、cards/、forward/（月报）——只放这几类
 ../data_store/ 数据（仓库外，不进 git）：
   discovery_dataset_v1/{raw,derived,manifest}   冻结的价格与身份输入（v2 读）
-  edgar_fundamentals/  monthly/（m_v1_2 = 现用）  campaign1/  forward/  papers/  reference_*/   v2
+  edgar_fundamentals/  monthly/（m_v1_3 = 现用）  campaign1/  forward/  papers/  reference_*/   v2
   v1/          v1 专用的产出与证据（atlas、campaign3/4、reserve_sealed 等；说明见 ../data_store/README.md）
 ```
 

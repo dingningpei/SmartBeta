@@ -40,3 +40,16 @@ def test_every_logic_with_several_calculations_has_one_factor_that_lists_them():
         if c["status"] == "queued" and len(c["implementations"]) > 1:
             one = [s for s in spec.values() if s.get("card") == c["id"] and sorted(s.get("parts", [])) == sorted(c["implementations"])]
             assert len(one) == 1 and one[0]["fn"] in compute.FUNCTIONS
+
+
+def test_quarter_lags_give_this_quarter_minus_the_same_quarter_a_year_earlier():
+    # quarters of 10, 11, 12, 13 then 14, 16: TTM 46 at 2020-12-31, 50 at 2021-03-31, 55 at 2021-06-30
+    ev = pd.DataFrame({"key": "K", "field": "net_income", "value": [46.0, 50.0, 55.0], "concept": "NetIncomeLoss",
+                       "period_end": pd.to_datetime(["2020-12-31", "2021-03-31", "2021-06-30"]),
+                       "available": pd.to_datetime(["2021-02-20", "2021-05-05", "2021-08-04"])})
+    m = pd.DataFrame({"date": pd.to_datetime(["2021-04-30", "2021-05-31", "2021-08-31"]), "key": "K",
+                      "net_income": [46.0, 50.0, 55.0], "net_income_pe": pd.to_datetime(["2020-12-31", "2021-03-31", "2021-06-30"]),
+                      "net_income_cc": 0.0})
+    out = monthly.quarter_lags(m, ev, ("net_income",))
+    assert np.isnan(out["net_income_q1"].iloc[0])                                   # nothing one quarter before the first period
+    assert list(out["net_income"] - out["net_income_q1"])[1:] == [4.0, 5.0]         # 14 - 10 and 16 - 11
