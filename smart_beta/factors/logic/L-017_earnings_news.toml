@@ -1,5 +1,5 @@
 id = "L-017"
-status = "queued"               # D25: waiting for its one evaluation
+status = "closed_no_evidence"   # evaluated 2026-11-22 as trial 12: IC t 1.49 against 2.64, long-only net -0.04%/yr; not passed
 frozen = 2026-11-20
 claim = "Firms whose latest quarter beat the same quarter a year earlier earn more than the market expects over the following months"
 implementations = ["d_q_income", "d_q_revenue"]        # evaluated as the single factor earnings_news (mean rank)

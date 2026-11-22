@@ -9,3 +9,4 @@
 {"trial": 9, "name": "accruals", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.6569, "verdict": "不通过"}
 {"trial": 10, "name": "net_issuance", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 1.4347, "verdict": "不通过"}
 {"trial": 11, "name": "margin_mix", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.4182, "verdict": "不通过"}
+{"trial": 12, "name": "earnings_news", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.6383, "ic_t": 1.4884, "verdict": "不通过"}
