@@ -1,5 +1,5 @@
 id = "L-012"
-status = "queued"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic
+status = "closed_no_evidence"   # evaluated 2026-11-22 (unified evaluation v1): IC t -2.07 against 2.67 (first half ICIR -1.20, second -0.01); long-only net -0.29%/yr; not passed.  Before: D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic
 frozen = 2026-11-14
 claim = "Firms whose asset turnover improved earn more than the market expects"
 implementations = ["d_turnover"]

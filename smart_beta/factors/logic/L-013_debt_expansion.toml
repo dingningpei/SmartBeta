@@ -1,5 +1,5 @@
 id = "L-013"
-status = "queued"               # D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic; evaluated as the single factor debt_expansion (mean rank of the two calculations)
+status = "closed_no_evidence"   # evaluated 2026-11-22 (unified evaluation v1): IC t -2.24 against 2.69 (first half ICIR -1.59, second +0.02); long-only net -0.56%/yr; not passed.  Before: D24/D25 (2026-11-20): a candidate for the unified evaluation; before that: closed_critic; evaluated as the single factor debt_expansion (mean rank of the two calculations)
 frozen = 2026-11-14
 claim = "Firms that expand on borrowed money earn less than the market expects"
 implementations = ["debt_growth", "d_interest"]

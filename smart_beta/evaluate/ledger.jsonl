@@ -10,3 +10,7 @@
 {"trial": 10, "name": "net_issuance", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 1.4347, "verdict": "不通过"}
 {"trial": 11, "name": "margin_mix", "evaluated": "2026-11-20", "calibration": true, "threshold": 2.6383, "ic_t": 0.4182, "verdict": "不通过"}
 {"trial": 12, "name": "earnings_news", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.6383, "ic_t": 1.4884, "verdict": "不通过"}
+{"trial": 13, "name": "d_turnover", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.6653, "ic_t": -2.0689, "verdict": "不通过"}
+{"trial": 14, "name": "debt_expansion", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.6901, "ic_t": -2.2397, "verdict": "不通过"}
+{"trial": 15, "name": "net_payout", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.7131, "ic_t": 1.7343, "verdict": "不通过"}
+{"trial": 16, "name": "coverage", "evaluated": "2026-11-22", "calibration": false, "threshold": 2.7344, "ic_t": 1.3914, "verdict": "不通过"}
